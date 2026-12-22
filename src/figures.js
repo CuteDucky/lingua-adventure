@@ -1,16 +1,13 @@
 import { THREE } from './three.js';
-import { drawIcon } from './icons.js';
 import { canvasTexture } from './props.js';
 
-// Участники партии по эскизам из docs/art. Каждая фигура — несколько склеенных сеток с цветом в вершинах:
-// туловище, ноги, руки. Так на телефоне это 6–7 команд отрисовки вместо сорока.
+// Участники партии по эскизам из docs/art: простые блоки, крупная голова, глаза из двух пикселей.
+// Каждая фигура — несколько склеенных сеток с цветом в вершинах: на телефоне это 6–7 команд отрисовки.
 const skinMat = new THREE.MeshLambertMaterial({ vertexColors: true, shadowSide: THREE.DoubleSide });
 const inkMat = new THREE.MeshBasicMaterial({ color: 0x140c22, side: THREE.BackSide });
 let ink = true;
 export const setInk = v => { ink = v; };   // тёмный контур отключаем на телефонах
-
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), tube = (a, b, h, n = 7) => new THREE.CylinderGeometry(a, b, h, n), lump = r => new THREE.IcosahedronGeometry(r, 0);
-const dome = (r, open = 0.55) => new THREE.SphereGeometry(r, 9, 6, 0, Math.PI * 2, 0, Math.PI * open), ring = (r, t, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 5, 12, arc);
+const cube = new THREE.BoxGeometry(1, 1, 1), bk = (w, h, d, c, x, y, z, rz = 0, ry = 0) => [cube, c, [x, y, z], [0, ry, rz], [w, h, d]];
 
 // part: [геометрия, цвет, положение, поворот?, масштаб?]
 function weld(parts, grow = 0){
@@ -29,90 +26,86 @@ function solid(parts, at = [0, 0, 0]){
   return g;
 }
 
-// Одежда по местам: порядок совпадает с HEROES в party/rules.js
+// Образы по местам: порядок совпадает с HEROES в party/rules.js
+const NAVY = 0x2a2a4a, WHITE = 0xf7f3ea;
 const LOOKS = [
-  { skin: 0xf0b98d, hair: 0x5a3420, style: 'messy', top: 0xf2803a, sleeve: 0xf2803a, cuff: 0xc75a1e, pants: 0x34323c, shoe: 0xf2803a, extra: 'hood' },
-  { skin: 0xe8b08a, hair: 0x2a2028, style: 'bob', top: 0x2f56a8, sleeve: 0x2f56a8, cuff: 0xf4f1ea, pants: 0xe8b08a, shoe: 0x5aa9f0, extra: 'skirt' },
-  { skin: 0xeebc92, hair: 0x4a2f22, style: 'messy', top: 0x3d7d45, sleeve: 0xd9c8a6, cuff: 0xbba886, pants: 0x4d4f35, shoe: 0x6cc261, extra: 'vest' },
-  { skin: 0xd99b73, hair: 0x241a22, style: 'tail', top: 0xe2619a, sleeve: 0xf4e6d2, cuff: 0xf4a3c4, pants: 0x5f7fb0, shoe: 0xf26d9c, extra: 'bomber' },
-  { skin: 0x8a5a3c, hair: 0x201812, style: 'short', top: 0x8d929e, sleeve: 0x8d929e, cuff: 0x6d727e, pants: 0x33323a, shoe: 0xc9ccd6, extra: 'collar' },
-  { skin: 0xf2c39c, hair: 0x8a4a2a, style: 'bob', top: 0xf5d13d, sleeve: 0x2a2630, cuff: 0x2a2630, pants: 0xd8c7a4, shoe: 0xf5d13d, extra: 'tee' },
+  { skin: 0xf7bd94, hair: 0x7a3b33, style: 'messy', top: 0xff7a1a, sleeve: 0xff7a1a, low: NAVY, extra: 'hood' },
+  { skin: 0xf7bd94, hair: 0x35335a, style: 'bob', top: 0x4a86dc, sleeve: 0x4a86dc, low: NAVY, extra: 'glasses' },
+  { skin: 0xf7bd94, hair: 0xc58a4a, style: 'spikes', top: 0x4f8f3c, sleeve: WHITE, low: NAVY, extra: 'vest' },
+  { skin: 0xf7bd94, hair: 0xb3405f, style: 'tail', top: 0xff5fa0, sleeve: 0xff5fa0, low: NAVY, extra: 'jacket' },
+  { skin: 0xa5633f, hair: 0x2c2f4a, style: 'curly', top: 0x8a8598, sleeve: 0x8a8598, low: 0x3a3a5c, extra: 'jacket' },
+  { skin: 0xf7bd94, hair: 0xb5532e, style: 'bob', top: 0xffc93c, sleeve: 0xffc93c, low: NAVY, extra: 'collar' },
 ];
-export const EMBLEMS = {
-  fox: 'M4 4 8.5 9h7L20 4v9l-8 8-8-8ZM9 13.5v.1M15 13.5v.1', owl: 'M8.2 9a3.2 3.2 0 1 0 .1 0M15.8 9a3.2 3.2 0 1 0 .1 0M12 14l-1.3 3h2.6ZM4 4l4 3M20 4l-4 3',
-  hedgehog: 'M3 18l1.5-7L7 14l2-7 3 6 2-7 2.5 6L20 9v5l2 4Z', cat: 'M5 4v10a7 7 0 0 0 14 0V4l-4 4H9ZM1.5 13l5 1M22.5 13l-5 1M2 18l5-1.5M22 18l-5-1.5',
-  moon: 'M19.5 15A8.5 8.5 0 1 1 10 4a7 7 0 0 0 9.5 11Z', comb: 'M12 2.5l4 2.3v4.6l-4 2.3-4-2.3V4.8ZM7.5 12l4 2.3v4.6l-4 2.3-4-2.3v-4.6ZM16.5 12l4 2.3v4.6l-4 2.3-4-2.3v-4.6Z',
-};
-const EMBLEM_BY_SLOT = Object.values(EMBLEMS);
+// Нашивки на рюкзаках: пиксельные рисунки 8×8
+const PATCH = [
+  ['X......X', 'XX....XX', 'XXXXXXXX', 'X.XXXX.X', 'XXXXXXXX', '.WWXXWW.', '..WXXW..', '...XX...'],
+  ['X......X', 'XXXXXXXX', 'XWWXXWWX', 'XW.XX.WX', 'XWWXXWWX', 'XXXWWXXX', '.XXXXXX.', '..X..X..'],
+  ['...X.X..', '.X.XXX.X', '.XXXXXXX', 'XXXXXXXX', 'XXXXXWWW', 'XXXXWW.W', '.XXXWWWW', '..X..X..'],
+  ['X......X', 'XX....XX', 'XXXXXXXX', 'X.XXXX.X', 'XXXWWXXX', 'WXXXXXXW', '.XXXXXX.', '..XXXX..'],
+  ['..XXXX..', '.XXX....', 'XXX.....', 'XX....W.', 'XX......', 'XXX.....', '.XXX..X.', '..XXXX..'],
+  ['...XX...', '..XXXX..', '..XXXX..', '...XX...', '.XX..XX.', 'XXXXXXXX', 'XXXXXXXX', '.XX..XX.'],
+];
+export function pixelTexture(rows, colors){
+  const t = canvasTexture(rows[0].length, rows.length, x => rows.forEach((r, j) => [...r].forEach((c, i) => { if (colors[c]){ x.fillStyle = colors[c]; x.fillRect(i, j, 1, 1); } })));
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; return t;
+}
 
+const TOP = 1.7;   // макушка головы без причёски
 function hair(style, c){
-  const cap = [dome(0.18), c, [0, 1.625, -0.012], [-0.25, 0, 0], [1, 1.02, 1.05]];
-  if (style === 'short') return [[dome(0.176, 0.5), c, [0, 1.63, -0.01], [-0.2, 0, 0]]];
-  if (style === 'bob') return [cap, [tube(0.19, 0.205, 0.24, 9), c, [0, 1.55, -0.045], [0, 0, 0], [1, 1, 0.82]]];
-  if (style === 'tail') return [cap, [lump(0.06), 0xf26d9c, [0, 1.72, -0.18]], [lump(0.1), c, [0, 1.66, -0.26]], [lump(0.085), c, [0, 1.52, -0.31]], [lump(0.06), c, [0, 1.39, -0.31]]];
-  return [cap, ...[[-0.09, 1.79, 0.04], [0.05, 1.81, 0.02], [0.13, 1.74, -0.04], [-0.12, 1.73, -0.1], [0.02, 1.76, -0.13], [0, 1.77, 0.1]].map(([x, y, z], i) => [lump(0.075), c, [x, y, z], [i, i * 2, 0]])];
+  const cap = [bk(0.68, 0.16, 0.62, c, 0, TOP - 0.01, 0), bk(0.68, 0.36, 0.14, c, 0, TOP - 0.2, -0.27), bk(0.07, 0.24, 0.5, c, -0.32, TOP - 0.14, -0.05), bk(0.07, 0.24, 0.5, c, 0.32, TOP - 0.14, -0.05), bk(0.22, 0.12, 0.05, c, -0.2, TOP - 0.12, 0.29), bk(0.16, 0.08, 0.05, c, 0.06, TOP - 0.1, 0.29), bk(0.12, 0.14, 0.05, c, 0.26, TOP - 0.13, 0.29)];
+  if (style === 'bob') return [...cap, bk(0.12, 0.54, 0.46, c, -0.36, TOP - 0.3, -0.03), bk(0.12, 0.54, 0.46, c, 0.36, TOP - 0.3, -0.03), bk(0.74, 0.56, 0.14, c, 0, TOP - 0.31, -0.29)];
+  if (style === 'tail') return [...cap, bk(0.13, 0.1, 0.16, 0xff8fc0, 0.3, TOP + 0.1, -0.16), bk(0.2, 0.16, 0.2, c, 0.42, TOP + 0.08, -0.18), bk(0.17, 0.34, 0.18, c, 0.48, TOP - 0.16, -0.2), bk(0.1, 0.14, 0.12, c, 0.46, TOP - 0.38, -0.2)];
+  if (style === 'curly') return [...cap, ...[[-0.24, 0.1, 0.1], [0, 0.12, 0.14], [0.24, 0.1, 0.06], [-0.14, 0.12, -0.16], [0.16, 0.12, -0.16], [-0.36, -0.06, 0], [0.36, -0.06, 0.02]].map(([x, y, z]) => bk(0.18, 0.12, 0.18, c, x, TOP + y, z))];
+  const spike = style === 'spikes' ? 0.2 : 0.1;
+  return [...cap, bk(0.13, spike, 0.16, c, -0.24, TOP + 0.05 + spike / 2, 0.04), bk(0.14, spike * 1.4, 0.16, c, -0.03, TOP + 0.05 + spike * 0.7, 0), bk(0.13, spike, 0.16, c, 0.19, TOP + 0.05 + spike / 2, -0.04), bk(0.12, spike, 0.14, c, 0, TOP + 0.05 + spike / 2, -0.2), bk(0.1, 0.13, 0.16, c, -0.38, TOP - 0.02, -0.04), bk(0.1, 0.13, 0.16, c, 0.38, TOP - 0.02, -0.04)];
 }
 function accessory(n, c){
-  if (n === 1) return [[dome(0.2, 0.5), c, [0, 1.65, -0.01]], [box(0.24, 0.025, 0.16), c, [0, 1.665, 0.23], [0.12, 0, 0]], [lump(0.025), 0xffffff, [0, 1.85, -0.01]]];
-  if (n === 2) return [[ring(0.2, 0.018, Math.PI), 0x2a2630, [0, 1.63, 0]], [tube(0.07, 0.07, 0.05, 8), c, [-0.2, 1.6, 0], [0, 0, Math.PI / 2]], [tube(0.07, 0.07, 0.05, 8), c, [0.2, 1.6, 0], [0, 0, Math.PI / 2]]];
+  if (n === 1) return [bk(0.72, 0.2, 0.66, c, 0, TOP + 0.06, -0.01), bk(0.5, 0.05, 0.24, c, 0, TOP - 0.01, 0.42), bk(0.1, 0.06, 0.1, WHITE, 0, TOP + 0.19, 0)];
+  if (n === 2) return [bk(0.8, 0.07, 0.1, 0x20203a, 0, TOP + 0.13, 0), bk(0.07, 0.34, 0.1, 0x20203a, -0.4, TOP - 0.03, 0), bk(0.07, 0.34, 0.1, 0x20203a, 0.4, TOP - 0.03, 0), bk(0.12, 0.24, 0.24, c, -0.41, TOP - 0.28, 0), bk(0.12, 0.24, 0.24, c, 0.41, TOP - 0.28, 0)];
   return [];
 }
 
 function makeStudent(slot, acc, color){
-  const L = LOOKS[slot % LOOKS.length], g = new THREE.Group(), wide = L.extra === 'vest' || L.extra === 'bomber' ? 1.12 : 1;
-  const body = [
-    [tube(0.2 * wide, 0.175 * wide, 0.5), L.top, [0, 1.17, 0], [0, 0, 0], [1, 1, 0.72]], [tube(0.185 * wide, 0.185 * wide, 0.07), L.extra === 'tee' ? L.sleeve : L.cuff, [0, 0.91, 0], [0, 0, 0], [1, 1, 0.74]],
-    [tube(0.17, 0.16, 0.12), L.extra === 'skirt' ? 0x4a4660 : L.pants, [0, 0.85, 0], [0, 0, 0], [1, 1, 0.78]],
-    [tube(0.055, 0.06, 0.1, 6), L.skin, [0, 1.45, 0]], [new THREE.SphereGeometry(0.165, 9, 7), L.skin, [0, 1.6, 0.005], [0, 0, 0], [0.94, 1.12, 0.98]],
-    [box(0.03, 0.045, 0.02), 0x2a1c26, [-0.06, 1.6, 0.156]], [box(0.03, 0.045, 0.02), 0x2a1c26, [0.06, 1.6, 0.156]], [box(0.07, 0.014, 0.02), 0x9c4a4a, [0, 1.525, 0.15]],
-    [box(0.33, 0.42, 0.16), 0x2b2c47, [0, 1.17, -0.225]], [box(0.25, 0.16, 0.07), 0x383a5c, [0, 1.05, -0.33]], [box(0.12, 0.03, 0.05), color, [0, 1.39, -0.225]],
-    [box(0.045, 0.42, 0.03), 0x2b2c47, [-0.115, 1.2, 0.142 * wide]], [box(0.045, 0.42, 0.03), 0x2b2c47, [0.115, 1.2, 0.142 * wide]],
-    ...hair(acc === 1 && L.style === 'messy' ? 'short' : L.style, L.hair), ...accessory(acc, color),
-  ];
-  if (L.extra === 'hood') body.push([lump(0.15), L.top, [0, 1.43, -0.1], [0.3, 0.4, 0], [1.25, 0.7, 0.9]], [box(0.09, 0.46, 0.02), 0xf4f1ea, [0, 1.18, 0.146]]);
-  if (L.extra === 'skirt') body.push([tube(0.18, 0.31, 0.3, 9), 0x4a4660, [0, 0.76, 0]], [tube(0.262, 0.274, 0.03, 9), 0x8a86a8, [0, 0.7, 0]], [box(0.2, 0.05, 0.16), 0xf4f1ea, [0, 1.42, 0.02]], [box(0.09, 0.075, 0.015), 0x20202c, [-0.065, 1.605, 0.165]], [box(0.09, 0.075, 0.015), 0x20202c, [0.065, 1.605, 0.165]]);
-  if (L.extra === 'vest') body.push(...[0, 1, 2].map(i => [tube(0.238, 0.238, 0.035), 0x2f6236, [0, 1.02 + i * 0.13, 0], [0, 0, 0], [1, 1, 0.74]]));
-  if (L.extra === 'bomber') body.push([tube(0.1, 0.13, 0.06), L.cuff, [0, 1.425, 0]], [box(0.05, 0.46, 0.02), 0xf4e6d2, [0, 1.18, 0.162]]);
-  if (L.extra === 'collar') body.push([box(0.26, 0.06, 0.2), L.cuff, [0, 1.41, 0], [0.1, 0, 0]], [box(0.1, 0.44, 0.02), 0x24242c, [0, 1.17, 0.146]]);
-  const trunk = solid(body);
-  const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.25), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTexture(96, 96, x => drawIcon(x, { d: EMBLEM_BY_SLOT[slot % 6] }, 48, 48, 84, color, 2.4)) }));
-  patch.position.set(0, 1.25, -0.308); patch.rotation.y = Math.PI; trunk.add(patch); g.add(trunk);
-  const loose = L.extra === 'bomber' || L.extra === 'tee' ? 1.25 : 1, socks = L.extra === 'skirt';
-  const leg = s => solid([[tube(0.088, 0.07 * loose, 0.72, 6), L.pants, [0, -0.38, 0], [0, 0, 0], [1, 1, 1]], ...(socks ? [[tube(0.074, 0.07, 0.3, 6), 0xf4f1ea, [0, -0.6, 0]], [tube(0.077, 0.077, 0.03, 6), L.shoe, [0, -0.5, 0]]] : [[tube(0.078 * loose, 0.078 * loose, 0.05, 6), 0x24232b, [0, -0.7, 0]]]),
-    [box(0.13, 0.1, 0.27), L.shoe, [0, -0.765, 0.05]], [box(0.14, 0.04, 0.29), 0xfaf7f0, [0, -0.82, 0.05]]], [s * 0.095, 0.84, 0]);
-  const arm = s => solid([[tube(0.068, 0.056, 0.46, 6), L.sleeve, [0, -0.21, 0]], ...(L.extra === 'tee' ? [[tube(0.085, 0.08, 0.17, 6), L.top, [0, -0.06, 0]]] : []), [tube(0.063, 0.063, 0.05, 6), L.cuff, [0, -0.44, 0]], [lump(0.055), L.skin, [0, -0.51, 0.005]]], [s * 0.235 * wide, 1.37, 0]);
+  const L = LOOKS[slot % LOOKS.length], g = new THREE.Group(), shade = new THREE.Color(L.top).multiplyScalar(0.72).getHex(), dark = 0x1c1838;
+  const style = acc === 1 && L.style !== 'bob' && L.style !== 'tail' ? 'flat' : L.style;
+  const trunk = solid([
+    bk(0.52, 0.46, 0.32, L.top, 0, 0.8, 0), bk(0.53, 0.08, 0.33, shade, 0, 0.6, 0), bk(0.44, 0.1, 0.28, L.low, 0, 0.53, 0),
+    bk(0.38, 0.4, 0.18, 0x23264a, 0, 0.82, -0.25), bk(0.3, 0.07, 0.04, 0x343868, 0, 0.98, -0.35), bk(0.06, 0.42, 0.03, 0x23264a, -0.16, 0.82, 0.17), bk(0.06, 0.42, 0.03, 0x23264a, 0.16, 0.82, 0.17),
+    ...(L.extra === 'hood' ? [bk(0.6, 0.12, 0.44, shade, 0, 1.06, -0.02), bk(0.03, 0.16, 0.02, WHITE, -0.06, 0.92, 0.17), bk(0.03, 0.16, 0.02, WHITE, 0.06, 0.92, 0.17)] : []),
+    ...(L.extra === 'jacket' ? [bk(0.14, 0.44, 0.02, WHITE, 0, 0.8, 0.165)] : []), ...(L.extra !== 'hood' && L.extra !== 'jacket' ? [bk(0.3, 0.06, 0.34, WHITE, 0, 1.04, 0.01)] : []),
+  ]);
+  const face = [bk(0.62, 0.6, 0.54, L.skin, 0, 1.39, 0), bk(0.07, 0.14, 0.02, dark, -0.14, 1.37, 0.275), bk(0.07, 0.14, 0.02, dark, 0.14, 1.37, 0.275)];
+  if (L.extra === 'glasses') for (const s of [-1, 1]) face.push(bk(0.24, 0.035, 0.03, dark, s * 0.15, 1.47, 0.29), bk(0.24, 0.035, 0.03, dark, s * 0.15, 1.27, 0.29), bk(0.035, 0.22, 0.03, dark, s * 0.265, 1.37, 0.29), bk(0.035, 0.22, 0.03, dark, s * 0.04, 1.37, 0.29));
+  const head = solid([...face, ...hair(style, L.hair), ...accessory(acc, color)]); trunk.add(head);
+  const patch = new THREE.Mesh(new THREE.PlaneGeometry(0.27, 0.27), new THREE.MeshBasicMaterial({ transparent: true, map: pixelTexture(PATCH[slot % 6], { X: color, W: '#fff6e0' }) }));
+  patch.position.set(0, 0.79, -0.345); patch.rotation.y = Math.PI; trunk.add(patch); g.add(trunk);
+  const leg = s => solid([bk(0.19, 0.24, 0.22, L.low, 0, -0.1, 0), bk(0.16, 0.16, 0.18, L.extra === 'jacket' && slot === 4 ? L.low : WHITE, 0, -0.29, 0), bk(0.2, 0.11, 0.3, WHITE, 0, -0.42, 0.03), bk(0.21, 0.04, 0.31, color, 0, -0.46, 0.03)], [s * 0.12, 0.5, 0]);
+  const arm = s => solid([bk(0.17, 0.34, 0.2, L.sleeve, 0, -0.14, 0), bk(0.15, 0.1, 0.17, L.skin, 0, -0.36, 0)], [s * 0.35, 0.98, 0]);
   const legs = [leg(-1), leg(1)], arms = [arm(-1), arm(1)]; g.add(...legs, ...arms);
   Object.assign(g.userData, { trunk, legs, arms });
   return g;
 }
 
-function makeKeeper(){   // Шелест: книга вместо головы, длинный сюртук, хвост призрака
-  const g = new THREE.Group(), coat = 0x5b2b8f, dark = 0x3a1a63, gold = 0xe8c25a, page = 0xfbf0d4;
-  const trunk = solid([
-    [tube(0.25, 0.4, 0.95, 8), coat, [0, 1.02, 0], [0, 0, 0], [1, 1, 0.78]], [tube(0.405, 0.42, 0.06, 8), gold, [0, 0.55, 0], [0, 0, 0], [1, 1, 0.78]],
-    [box(0.24, 0.62, 0.05), 0x241a35, [0, 1.17, 0.2], [-0.1, 0, 0]], ...[1.34, 1.2, 1.06].map(y => [lump(0.022), gold, [0, y, 0.24]]),
-    [box(0.27, 0.1, 0.28), dark, [-0.27, 1.47, 0], [0, 0, 0.32]], [box(0.27, 0.1, 0.28), dark, [0.27, 1.47, 0], [0, 0, -0.32]], [box(0.05, 0.12, 0.3), gold, [-0.4, 1.43, 0], [0, 0, 0.32]], [box(0.05, 0.12, 0.3), gold, [0.4, 1.43, 0], [0, 0, -0.32]],
-    [box(0.13, 0.09, 0.05), 0xe2619a, [-0.07, 1.47, 0.2], [0, 0, 0.5]], [box(0.13, 0.09, 0.05), 0xe2619a, [0.07, 1.47, 0.2], [0, 0, -0.5]],
-  ]);
-  const half = s => [[box(0.4, 0.5, 0.035), 0x9c2f3f, [s * 0.2, 0.02, -0.02], [0, -s * 0.38, 0]], [box(0.37, 0.46, 0.06), page, [s * 0.19, 0.02, 0.03], [0, -s * 0.38, 0]],
-    ...[0.13, 0.05, -0.13, -0.19].map(y => [box(0.22, 0.012, 0.01), 0xb9a884, [s * 0.2, y - 0.02, 0.075 + 0.03], [0, -s * 0.38, 0]]),
-    [box(0.25, 0.06, 0.035), 0xe23b4e, [s * 0.15, 0.2, 0.1], [0, -s * 0.38, s * 0.42]], [ring(0.075, 0.013), gold, [s * 0.13, 0.05, 0.13], [0, -s * 0.2, 0]], [lump(0.026), 0x1b1226, [s * 0.12, 0.04, 0.12]]];
-  const head = solid([...half(-1), ...half(1), [box(0.08, 0.012, 0.012), gold, [0, 0.06, 0.13]]], [0, 1.83, 0.02]);
-  const spine = new THREE.Mesh(box(0.07, 0.52, 0.05), new THREE.MeshBasicMaterial({ color: 0xffe08a })); spine.position.set(0, 0.02, -0.07); head.add(spine);
-  const mist = new THREE.MeshLambertMaterial({ color: 0xb9b4ff, emissive: 0x3c3790, transparent: true, opacity: 0.75 }), tail = new THREE.Group();
-  [[0.3, 0.2, 0.26, 0.42, 0], [0.2, 0.11, 0.22, 0.22, -0.07], [0.11, 0.02, 0.24, 0.09, -0.22]].forEach(([a, b, h, y, z], i) => { const m = new THREE.Mesh(tube(a, b, h, 8), mist); m.position.set(0, y, z); m.rotation.x = i * 0.5; m.castShadow = true; tail.add(m); });
-  const papers = [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(box(0.13, 0.17, 0.006), new THREE.MeshLambertMaterial({ color: page, emissive: 0x4a4030 })); m.userData.i = i; g.add(m); return m; });
-  const arm = s => solid([[tube(0.08, 0.13, 0.46, 6), coat, [0, -0.22, 0]], [tube(0.135, 0.135, 0.05, 6), gold, [0, -0.45, 0]], [lump(0.085), 0xf6f3ff, [0, -0.56, 0]], [box(0.03, 0.12, 0.03), 0xf6f3ff, [-0.03, -0.65, 0]], [box(0.03, 0.12, 0.03), 0xf6f3ff, [0.03, -0.65, 0]]], [s * 0.36, 1.42, 0]);
+function makeKeeper(){   // Шелест: раскрытая книга вместо головы, фиолетовый сюртук, ступенчатый хвост призрака
+  const g = new THREE.Group(), coat = 0x8a35b8, dark = 0x5c2182, gold = 0xffb52e, page = 0xffe3c8, black = 0x1c1838, red = 0xe2283c;
+  const trunk = solid([bk(0.62, 0.62, 0.36, coat, 0, 1.12, 0), bk(0.72, 0.16, 0.42, dark, 0, 1.38, 0), bk(0.66, 0.08, 0.4, gold, 0, 0.84, 0), bk(0.14, 0.14, 0.05, gold, 0, 1.3, 0.21), bk(0.05, 0.4, 0.03, dark, 0, 1.05, 0.18)]);
+  const lens = s => [bk(0.24, 0.045, 0.04, black, s * 0.19, 0.08, 0.17), bk(0.24, 0.045, 0.04, black, s * 0.19, -0.12, 0.17), bk(0.045, 0.24, 0.04, black, s * 0.3, -0.02, 0.17), bk(0.045, 0.24, 0.04, black, s * 0.08, -0.02, 0.17), bk(0.06, 0.08, 0.03, black, s * 0.17, -0.02, 0.165),
+    bk(0.14, 0.055, 0.04, red, s * 0.12, 0.17, 0.17), bk(0.14, 0.055, 0.04, red, s * 0.24, 0.22, 0.17)];
+  const head = solid([bk(0.96, 0.7, 0.1, red, 0, 0, -0.1), bk(0.42, 0.62, 0.22, page, -0.22, 0.01, 0.03), bk(0.42, 0.62, 0.22, page, 0.22, 0.01, 0.03), bk(0.04, 0.6, 0.16, 0xd9b08a, 0, 0.01, 0.03), bk(0.12, 0.045, 0.04, black, 0, 0, 0.17), ...lens(-1), ...lens(1)], [0, 1.83, 0.02]);
+  const spine = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.05), new THREE.MeshBasicMaterial({ color: 0xffe08a })); spine.position.set(0, 0, -0.16); head.add(spine);
+  const mist = new THREE.MeshLambertMaterial({ color: 0xb48cf2, emissive: 0x3c2a70 }), tail = new THREE.Group();
+  [[0.46, 0.2, 0.3, 0.72, 0], [0.34, 0.16, 0.26, 0.54, -0.04], [0.2, 0.14, 0.2, 0.4, -0.12]].forEach(([w, h, d, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mist); m.position.set(0, y, z); m.castShadow = true; tail.add(m); });
+  const papers = [0, 1, 2, 3].map(i => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.01), new THREE.MeshLambertMaterial({ color: 0xfff4d6, emissive: 0x4a4030 })); m.userData.i = i; g.add(m); return m; });
+  const arm = s => solid([bk(0.2, 0.34, 0.22, coat, 0, -0.14, 0), bk(0.23, 0.07, 0.25, gold, 0, -0.31, 0), bk(0.18, 0.18, 0.18, WHITE, 0, -0.43, 0)], [s * 0.44, 1.36, 0]);
   const arms = [arm(-1), arm(1)]; g.add(trunk, head, tail, ...arms);
-  Object.assign(g.userData, { trunk, head, tail, arms, papers, float: true });
+  Object.assign(g.userData, { trunk, head, tail, arms, papers });
   return g;
 }
 
 function makePatrol(){   // призрак-закладка
-  const g = new THREE.Group(), mist = new THREE.MeshLambertMaterial({ color: 0xcfe6ff, emissive: 0x304a66, transparent: true, opacity: 0.86 }), dark = new THREE.MeshLambertMaterial({ color: 0x1d2a44 });
-  const add = (geo, mat, p, s = [1, 1, 1]) => { const m = new THREE.Mesh(geo, mat); m.position.set(...p); m.scale.set(...s); m.castShadow = true; g.add(m); return m; };
-  add(tube(0.2, 0.46, 1.3, 9), mist, [0, 0.8, 0]); add(new THREE.SphereGeometry(0.3, 10, 8), mist, [0, 1.52, 0]); add(lump(0.075), dark, [-0.11, 1.56, 0.26], [0.8, 1.3, 0.5]); add(lump(0.075), dark, [0.11, 1.56, 0.26], [0.8, 1.3, 0.5]);
-  add(box(0.2, 0.62, 0.03), new THREE.MeshLambertMaterial({ color: 0xe23b4e }), [0, 1.0, 0.34]); g.userData.float = true;
+  const g = new THREE.Group(), white = 0xd6e6ff, dark = 0x1c1838;
+  g.add(solid([bk(0.62, 0.9, 0.5, white, 0, 1.15, 0), bk(0.5, 0.12, 0.4, white, 0, 1.64, 0), ...[-0.22, 0, 0.22].map((x, i) => bk(0.17, i % 2 ? 0.3 : 0.2, 0.46, 0xb4ccf5, x, i % 2 ? 0.58 : 0.62, 0)),
+    bk(0.1, 0.18, 0.03, dark, -0.14, 1.36, 0.255), bk(0.1, 0.18, 0.03, dark, 0.14, 1.36, 0.255), bk(0.14, 0.1, 0.03, dark, 0, 1.14, 0.255), bk(0.16, 0.5, 0.04, 0xe2283c, 0.2, 0.82, 0.27)]));
   return g;
 }
 
@@ -139,9 +132,9 @@ export function animate(g, dt, { speed = 0, air = false, pose = null }){
     const e = Math.min(1, dt * 18);
     u.legs.forEach((l, i) => { l.rotation.x += (a[i] - l.rotation.x) * e; });
     u.arms.forEach((m, i) => { m.rotation.x += (b[i] - m.rotation.x) * e; m.rotation.z += ((i ? 1 : -1) * out - m.rotation.z) * e; });
-    u.trunk.position.y = Math.abs(Math.cos(u.phase)) * 0.045 * u.k + Math.sin(t * 2) * 0.006; u.trunk.rotation.x = u.k * 0.1; u.trunk.rotation.y = s * 0.12;
+    u.trunk.position.y = Math.abs(Math.cos(u.phase)) * 0.05 * u.k + Math.sin(t * 2) * 0.006; u.trunk.rotation.x = u.k * 0.08; u.trunk.rotation.y = s * 0.08;
   } else if (u.head){
-    u.head.position.y = 1.83 + Math.sin(t * 2.2) * 0.03; u.head.rotation.x = Math.sin(t * 1.3) * 0.06 + u.k * 0.12; u.tail.rotation.y = Math.sin(t * 3) * 0.25; u.tail.rotation.x = -u.k * 0.5;
+    u.head.position.y = 1.83 + Math.sin(t * 2.2) * 0.03; u.head.rotation.x = Math.sin(t * 1.3) * 0.05 + u.k * 0.1; u.tail.position.x = Math.sin(t * 3) * 0.03; u.tail.position.z = -u.k * 0.12;
     u.arms.forEach((m, i) => { const s = i ? 1 : -1; m.rotation.x = -0.5 - u.k * 0.9 + Math.sin(t * 2.5 + i * 2) * 0.12; m.rotation.z = s * (0.28 + Math.sin(t * 2 + i) * 0.06); });
     for (const m of u.papers){ const w = t * 0.9 + m.userData.i * 1.57; m.position.set(Math.cos(w) * 0.75, 0.9 + Math.sin(w * 1.7) * 0.5, Math.sin(w) * 0.75); m.rotation.set(w, w * 1.3, 0); }
   }

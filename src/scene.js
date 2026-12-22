@@ -10,12 +10,12 @@ import { makeFigure, lookKey, animate, fade, setInk } from './figures.js';
 const { lam, unitBox, part } = props;
 export const MAT = {   // ключи совпадают с kind у коллайдеров и тел
   wall: lam(0xe9e3d5), crate: lam(0xd99a5b), barrier: lam(0xe0b04a), platform: lam(0x6fa3c7), pillar: lam(0x9a8c7a),
-  door: lam(0xa0522d), knob: lam(0xf2d16b), cube: lam(0xff4f6a, { emissive: 0x551020 }), tome: lam(0xc23b4e, { emissive: 0x33080f }), ice: lam(0x8fe3ff, { emissive: 0x1f6f9a }), page: lam(0xfff4d6, { emissive: 0x4a4030 }), debris: lam(0x8b4a22), ground: lam(0x9fb38a),
-  shelf: lam(0xffffff), table: lam(0x8a5230), lectern: lam(0x6b3f27), bench: lam(0x6a3fb0), screen: lam(0x9a5fb8), stack: lam(0xb9824a), counter: lam(0x4a2460),
+  door: lam(0xa84a34), knob: lam(0xf2d16b), cube: lam(0xff4f6a, { emissive: 0x551020 }), tome: lam(0xc23b4e, { emissive: 0x33080f }), ice: lam(0x8fe3ff, { emissive: 0x1f6f9a }), page: lam(0xfff4d6, { emissive: 0x4a4030 }), debris: lam(0x8b4a22), ground: lam(0x9fb38a),
+  shelf: lam(0xffffff), table: lam(0xa85a3a), lectern: lam(0x6b3f27), bench: lam(0x6a3fb0), screen: lam(0x9a5fb8), stack: lam(0xb9824a), counter: lam(0x8a4632),
 };
 const THEMES = {
   day: { sky: 0xbcd6ec, fog: [28, 75], hemi: [0xffffff, 0xb9b2a8, 0.68], sun: [0xfff4e0, 0.42], mat: { wall: 0xe9e3d5, ground: 0x9fb38a, crate: 0xd99a5b, pillar: 0x9a8c7a } },
-  mansion: { sky: 0x1c1440, fog: [26, 62], hemi: [0xf4e4ff, 0x9a86d0, 0.78], sun: [0xffd9f2, 0.38], mat: { wall: 0x7a62b8, ground: 0x22253f, crate: 0xb07a45, pillar: 0xc4b59a } },
+  mansion: { sky: 0x1c1440, fog: [26, 62], hemi: [0xf4e4ff, 0x9a86d0, 0.78], sun: [0xffd9f2, 0.38], mat: { wall: 0x5f4a9c, ground: 0x22253f, crate: 0xb07a45, pillar: 0xc4b59a } },
 };
 const SHADOW_SPAN = 44, SHADOW_MAP = 1024;
 

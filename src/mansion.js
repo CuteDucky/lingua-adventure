@@ -30,7 +30,7 @@ export const STATIONS = [
   { id: 'panel', title: 'Чердак',     icon: 'flashlight', color: '#b07cf0', x: 0,     z: -14.2 },
 ];
 const BOOK_SAFE_R = 3;
-const FLOOR = { H: '#a8754c', S: '#b58a4a', W: '#5f918a', A: '#8b76a8', k: '#8a6446', g: '#94807a' };
+const FLOOR = { H: '#8a6aa8', S: '#a8865a', W: '#4f8f8c', A: '#9a78c4', k: '#7a5c9c', g: '#8c86a8' };
 
 const FURNITURE = [   // [вид, x, z, ширина X, глубина Z, высота] — одинаковая в каждой партии
   // зал
@@ -103,7 +103,7 @@ export function buildMansion(layout = 'AAA'){
   const [lock, cable, panel] = STATIONS;
   L.floor = {
     tiles: PLAN.flatMap((row, r) => [...row].map((k, c) => ({ x: cx(c), z: cz(r), w: CELL, d: CELL, color: FLOOR[k], kind: k }))),
-    rugs: [{ x: 0, z: 13.2, w: 5.4, d: 8, color: '#4d2480' }, ...STATIONS.map(s => ({ x: s.x, z: s.z, r: BOOK_SAFE_R, color: s.color }))],
+    rugs: [{ x: 0, z: 13.2, w: 5.4, d: 8, color: '#a856c8' }, ...STATIONS.map(s => ({ x: s.x, z: s.z, r: BOOK_SAFE_R, color: s.color }))],
     paths: [
       { color: lock.color, pts: [[-4.5, 14], [-21, 14], [-21, 7], [-19.5, 5.5]] },
       { color: cable.color, pts: [[4.5, 14], [21, 14], [21, 7], [19.5, 5.5]] },

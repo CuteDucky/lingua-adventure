@@ -21,53 +21,36 @@ function roundRect(x, a, b, w, h, r){
   x.arcTo(a, b + h, a, b, r); x.arcTo(a, b, a + w, b, r); x.closePath();
 }
 
-export const shelfTexture = () => canvasTexture(256, 256, (x, w, h) => {
-  const colors = ['#8c3b3b', '#3d6b64', '#b98b3c', '#4a4f86', '#7a4d2e', '#a65b7a', '#56733f', '#c9b48a'];
+const crisp = t => { t.magFilter = THREE.NearestFilter; return t; };   // пиксели остаются пикселями
+export const shelfTexture = () => crisp(canvasTexture(64, 64, x => {
+  const colors = ['#e2555f', '#3fa08a', '#ffb347', '#4a7fd4', '#8a5fc0', '#e2555f', '#3fa08a', '#ffb347'];
   let n = 7; const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
-  x.fillStyle = '#3a2418'; x.fillRect(0, 0, w, h);
+  x.fillStyle = '#8a4632'; x.fillRect(0, 0, 64, 64);
   for (let row = 0; row < 4; row++){
-    const y = row * h / 4; x.fillStyle = '#24160e'; x.fillRect(6, y + 6, w - 12, h / 4 - 12);
-    for (let a = 8; a < w - 16;){
-      const bw = 8 + rnd() * 12, bh = 34 + rnd() * 16; x.fillStyle = colors[Math.floor(rnd() * colors.length)];
-      if (rnd() > 0.08){ x.fillRect(a, y + h / 4 - 7 - bh, bw - 1.5, bh); x.fillStyle = 'rgba(255,235,190,.35)'; x.fillRect(a + 1, y + h / 4 - bh, bw - 3.5, 3); }
-      a += bw;
-    }
+    const y = row * 16; x.fillStyle = '#3a2140'; x.fillRect(3, y + 2, 58, 12);
+    for (let a = 4; a < 58;){ const w = 3 + Math.floor(rnd() * 3), h = 8 + Math.floor(rnd() * 4); if (a + w > 61) break; if (rnd() > 0.1){ x.fillStyle = colors[Math.floor(rnd() * 8)]; x.fillRect(a, y + 14 - h, w, h); x.fillStyle = 'rgba(255,240,210,.55)'; x.fillRect(a, y + 16 - h, w, 1); } a += w; }
   }
-});
+}));
 
-export function floorTexture(L){
-  const k = 24, X = v => (v + L.w / 2) * k, Z = v => (v + L.d / 2) * k, F = L.floor;
-  return canvasTexture(Math.round(L.w * k), Math.round(L.d * k), (x, w, h) => {
-    x.fillStyle = '#7d6a62'; x.fillRect(0, 0, w, h);
+export function floorTexture(L){   // 12 пикселей на метр, без сглаживания
+  const k = 12, X = v => Math.round((v + L.w / 2) * k), Z = v => Math.round((v + L.d / 2) * k), F = L.floor;
+  return crisp(canvasTexture(Math.round(L.w * k), Math.round(L.d * k), (x, w, h) => {
+    x.fillStyle = '#4a3a6a'; x.fillRect(0, 0, w, h);
     for (const t of F.tiles){
-      const a = X(t.x - t.w / 2), b = Z(t.z - t.d / 2), tw = t.w * k, th = t.d * k;
-      x.fillStyle = t.color; x.fillRect(a, b, tw, th);
-      if (t.kind === 'g'){   // галереи — шахматная плитка
-        x.fillStyle = 'rgba(0,0,0,.13)';
-        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i + j) % 2) x.fillRect(a + i * k, b + j * k, k, k);
-      } else if (t.kind === 'H' || t.kind === 'k'){   // паркет ёлочкой
-        x.save(); x.beginPath(); x.rect(a, b, tw, th); x.clip(); x.strokeStyle = 'rgba(40,14,20,.15)'; x.lineWidth = 1.3; x.beginPath(); const u = k * 0.42;
-        for (let i = -1; i < tw / u + 1; i++) for (let j = -1; j < th / u + 2; j++){ const q = a + i * u, y = b + j * u, d = i % 2 ? 1 : -1; x.moveTo(q, y); x.lineTo(q + u, y + d * u); if (!((i + j) % 3)){ x.moveTo(q, y); x.lineTo(q, y + u); } }
-        x.stroke(); x.restore();
-      } else {   // остальное — доски
-        x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 1.5; x.beginPath();
-        for (let j = 0; j < 14; j++){ const y = b + j * k / 2; x.moveTo(a, y); x.lineTo(a + tw, y); const s = a + ((j * 53) % 7) * k; x.moveTo(s, y); x.lineTo(s, y + k / 2); }
-        x.stroke();
-      }
+      const a = X(t.x - t.w / 2), b = Z(t.z - t.d / 2), tw = Math.round(t.w * k), th = Math.round(t.d * k);
+      x.fillStyle = t.color; x.fillRect(a, b, tw, th); x.fillStyle = 'rgba(20,8,40,.16)';
+      if (t.kind === 'g'){ for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i + j) % 2) x.fillRect(a + i * k, b + j * k, k, k); }   // плитка
+      else for (let j = 0; j < th / 9; j++){ const y = b + j * 9, s = a + ((j * 53) % 7) * k + 5; x.fillRect(a, y, tw, 1); x.fillRect(s, y, 1, 9); }   // доски
     }
     for (const r of F.rugs){
-      x.fillStyle = r.color; x.strokeStyle = 'rgba(255,240,205,.75)'; x.lineWidth = 4;
-      if (r.r){ x.globalAlpha = 0.5; x.beginPath(); x.arc(X(r.x), Z(r.z), r.r * k, 0, 7); x.fill(); x.globalAlpha = 1; x.stroke(); }
-      else { roundRect(x, X(r.x - r.w / 2), Z(r.z - r.d / 2), r.w * k, r.d * k, 10); x.fill(); roundRect(x, X(r.x - r.w / 2) + 9, Z(r.z - r.d / 2) + 9, r.w * k - 18, r.d * k - 18, 6); x.stroke(); }
+      if (r.r){ const R = r.r * k; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++){ const d = Math.hypot(i, j); if (d < R){ x.globalAlpha = d > R - 2 ? 1 : 0.45; x.fillStyle = d > R - 2 ? '#ffe9c4' : r.color; x.fillRect(X(r.x) + i, Z(r.z) + j, 1, 1); } } x.globalAlpha = 1; continue; }
+      const a = X(r.x - r.w / 2), b = Z(r.z - r.d / 2), rw = r.w * k, rh = r.d * k; x.fillStyle = r.color; x.fillRect(a, b, rw, rh); x.fillStyle = '#ffc9e4'; x.fillRect(a + 3, b, 1, rh); x.fillRect(a + rw - 4, b, 1, rh);
     }
     for (const p of F.paths) for (let i = 1; i < p.pts.length; i++){   // пунктир к книгам
       const [ax, az] = p.pts[i - 1], [bx, bz] = p.pts[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.9));
-      for (let j = 0; j <= n; j++){
-        x.beginPath(); x.arc(X(ax + (bx - ax) * j / n), Z(az + (bz - az) * j / n), 5.5, 0, 7);
-        x.fillStyle = 'rgba(0,0,0,.35)'; x.fill(); x.beginPath(); x.arc(X(ax + (bx - ax) * j / n), Z(az + (bz - az) * j / n), 4, 0, 7); x.fillStyle = p.color; x.fill();
-      }
+      for (let j = 0; j <= n; j++){ const u = X(ax + (bx - ax) * j / n), v = Z(az + (bz - az) * j / n); x.fillStyle = 'rgba(20,8,40,.4)'; x.fillRect(u - 2, v - 2, 5, 5); x.fillStyle = p.color; x.fillRect(u - 2, v - 2, 4, 4); }
     }
-  });
+  }));
 }
 
 export function makeSign(s){
@@ -122,15 +105,13 @@ function pixelIcon(name, color, off){
   });
   t.magFilter = THREE.NearestFilter; return t;
 }
-const starGeo = (() => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, r = i % 2 ? 0.09 : 0.32; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ShapeGeometry(s); })();
 
 export function makeExit(d, books){   // парадная дверь: звёзды, фонари и три знака печатей
-  const g = new THREE.Group(), wood = lam(0x4a2460), trim = lam(0x6b3a8a), gold = lam(0xf0c35a, { emissive: 0x4a3308 }), star = new THREE.MeshBasicMaterial({ color: 0xffd98a });
+  const g = new THREE.Group(), wood = lam(0xa84a34), trim = lam(0x7c3230), gold = lam(0xffb52e, { emissive: 0x4a3308 });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.1), new THREE.MeshBasicMaterial({ color: 0xfff0b8 })); glow.position.set(0, 1.55, 0.02);
   g.userData.leaves = [-1, 1].map(s => {
     const p = new THREE.Group(); p.position.set(s * 1.5, 0, 0.1);
-    const st = new THREE.Mesh(starGeo, star); st.position.set(-s * 0.75, 2.05, 0.1);
-    p.add(part(unitBox, wood, [-s * 0.75, 1.55, 0], [1.48, 3.1, 0.12]), part(unitBox, trim, [-s * 0.75, 2.05, 0.05], [1.1, 1.5, 0.05]), part(unitBox, trim, [-s * 0.75, 0.65, 0.05], [1.1, 0.8, 0.05]), part(unitBox, gold, [-s * 1.32, 1.3, 0.12], [0.08, 0.55, 0.1]), st);
+    p.add(part(unitBox, wood, [-s * 0.75, 1.55, 0], [1.48, 3.1, 0.12]), part(unitBox, trim, [-s * 0.75, 2.05, 0.05], [1.1, 1.5, 0.05]), part(unitBox, trim, [-s * 0.75, 0.65, 0.05], [1.1, 0.8, 0.05]), part(unitBox, gold, [-s * 1.32, 1.3, 0.12], [0.1, 0.4, 0.1]));
     g.add(p); return { p, s };
   });
   g.add(glow, part(unitBox, gold, [0, 3.18, 0.1], [3.4, 0.14, 0.26]), part(unitBox, gold, [-1.62, 1.6, 0.1], [0.16, 3.2, 0.26]), part(unitBox, gold, [1.62, 1.6, 0.1], [0.16, 3.2, 0.26]));
@@ -138,7 +119,9 @@ export function makeExit(d, books){   // парадная дверь: звёзд
     const x = i * 1.02 - 1.02, m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), new THREE.MeshBasicMaterial({ map: pixelIcon(q.icon, q.color, true) })); m.position.set(x, 3.76, 0.2);
     g.add(part(unitBox, gold, [x, 3.76, 0.12], [0.96, 0.96, 0.12]), m); return { q, lit: false, on: () => { m.material.map.dispose(); m.material.map = pixelIcon(q.icon, q.color, false); } };
   });
-  for (const x of [-2.3, 2.3]) g.add(lantern(x, 2.2, 0.2));
+  const stone = lam(0x6a4aa8), cap = lam(0x8f6ad0), cloth = lam(0xa82a78);   // колонны со знамёнами
+  for (const x of [-2.45, 2.45]) g.add(part(unitBox, stone, [x, 2.1, 0.2], [0.62, 4.2, 0.5]), part(unitBox, cap, [x, 4.05, 0.24], [0.84, 0.3, 0.62]), part(unitBox, cap, [x, 0.18, 0.24], [0.84, 0.36, 0.62]), part(unitBox, cloth, [x, 2.6, 0.47], [0.5, 1.5, 0.05]),
+    part(unitBox, gold, [x, 2.7, 0.51], [0.3, 0.09, 0.03]), part(unitBox, gold, [x, 2.7, 0.51], [0.09, 0.3, 0.03]), part(unitBox, gold, [x, 1.82, 0.48], [0.5, 0.08, 0.06]));
   return g;
 }
 export function lantern(x, y, z){
@@ -148,15 +131,15 @@ export function lantern(x, y, z){
 }
 
 function bottle(color, icon, x){
-  const g = new THREE.Group(), glass = lam(color, { emissive: color, emissiveIntensity: 0.35 }), cork = lam(0xc08a4e);
-  g.add(part(new THREE.IcosahedronGeometry(0.24, 1), glass, [0, 0.24, 0]), part(new THREE.CylinderGeometry(0.08, 0.1, 0.18, 8), glass, [0, 0.5, 0]), part(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 8), cork, [0, 0.62, 0]));
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTexture(96, 96, c => drawIcon(c, icon, 48, 48, 84, '#ffffff', 3)) })); m.position.set(0, 0.25, 0.26);
+  const g = new THREE.Group(), glass = lam(color, { emissive: color, emissiveIntensity: 0.3 }), neck = lam(0xbcd3ff), cork = lam(0xc08a4e);
+  g.add(part(unitBox, glass, [0, 0.24, 0], [0.46, 0.44, 0.3]), part(unitBox, neck, [0, 0.52, 0], [0.18, 0.14, 0.18]), part(unitBox, cork, [0, 0.62, 0], [0.22, 0.08, 0.22]));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ transparent: true, map: crisp(canvasTexture(7, 7, c => { c.fillStyle = '#fff6e0'; (icon === 'heart' ? ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...', '.......'] : ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...']).forEach((r, j) => [...r].forEach((q, i) => { if (q === 'X') c.fillRect(i, j, 1, 1); })); })) })); m.position.set(0, 0.24, 0.155);
   g.add(m); g.position.set(x, 1.12, 0.2); return g;
 }
 export function makeShop(){   // лавка зелий у стены зала
-  const g = new THREE.Group(), wood = lam(0x4a2460), gold = lam(0xf0c35a, { emissive: 0x3a2a08 });
-  g.add(part(unitBox, gold, [0, 1.1, 0], [3.1, 0.1, 1.1]), bottle(0xff3d57, 'heart', -0.55), bottle(0x3d7dff, 'gem', 0.55));
-  for (const x of [-1, 0, 1]){ const st = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: 0xffd98a })); st.position.set(x, 0.55, 0.52); st.scale.set(0.8, 0.8, 1); g.add(st); }
+  const g = new THREE.Group(), wood = lam(0x8a4632), gold = lam(0xffb52e, { emissive: 0x3a2a08 });
+  g.add(part(unitBox, lam(0xc06a42), [0, 1.1, 0], [3.1, 0.12, 1.1]), bottle(0xff3d57, 'heart', -0.55), bottle(0x3d7dff, 'gem', 0.55));
+  for (const x of [-1, 0, 1]) g.add(part(unitBox, gold, [x, 0.55, 0.51], [0.36, 0.1, 0.03]), part(unitBox, gold, [x, 0.55, 0.51], [0.1, 0.36, 0.03]));
   for (const x of [-1.45, 1.45]) g.add(part(unitBox, wood, [x, 1.75, -0.4], [0.12, 1.3, 0.12]));
   for (let i = 0; i < 8; i++){ const p = part(unitBox, lam(i % 2 ? 0xe9def5 : 0x7a3fc0), [-1.4 + i * 0.4, 2.45, 0.05], [0.4, 0.06, 1.25]); p.rotation.x = 0.35; g.add(p); }
   g.add(lantern(0, 2.05, 0)); return g;
