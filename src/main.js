@@ -47,19 +47,21 @@ function step(dt){
 }
 
 initSound();
-emit('menu', {});
 resize();
-route();
+// Вывески рисуются пиксельным шрифтом, поэтому сначала ждём его (но недолго)
+Promise.race([Promise.all(['А', 'A'].map(t => document.fonts.load('20px "Press Start 2P"', t))).catch(() => {}), new Promise(r => setTimeout(r, 1500))]).then(() => { emit('menu', {}); route(); run(); });
 
-if (new URLSearchParams(location.search).has('test')){
-  // Режим для автотестов (?test): кадры идут только по команде, время управляемое.
-  window.__game = { ...state, party, session, emit, loadLevel, useLevel, renderer, scene, camera, step(n = 1, dt = 1 / 60){ let v; for (let i = 0; i < n; i++) v = step(dt); draw(v); } };
-} else {
-  let last = performance.now();
-  const frame = now => {
+function run(){
+  if (new URLSearchParams(location.search).has('test')){
+    // Режим для автотестов (?test): кадры идут только по команде, время управляемое.
+    window.__game = { ...state, party, session, emit, loadLevel, useLevel, renderer, scene, camera, step(n = 1, dt = 1 / 60){ let v; for (let i = 0; i < n; i++) v = step(dt); draw(v); } };
+  } else {
+    let last = performance.now();
+    const frame = now => {
+      requestAnimationFrame(frame);
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
+      draw(step(dt));
+    };
     requestAnimationFrame(frame);
-    const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-    draw(step(dt));
-  };
-  requestAnimationFrame(frame);
+  }
 }

@@ -4,7 +4,7 @@ import { raycastIn } from '../collision.js';
 
 // Боты живут у ведущего. Патрульные ловят учеников, ученики-боты нужны для репетиции в одиночку.
 export const PATROL = { walk: 2.4, chase: 4.4, sight: 9, lose: 2.5 };
-export const PUPIL = { speed: 5, read: 5, readMore: 5, right: 0.75 };
+export const PUPIL = { speed: 5, read: 4, readMore: 4, type: 5, typeMore: 7, right: 0.75, aim: 0.85 };   // секунды на чтение и на ввод слова
 
 export function createBots(match, rnd = Math.random){
   const { level } = match, nav = buildNav(level), wild = buildNav(level, (x, z) => isSafe(level, x, z));
@@ -37,14 +37,38 @@ export function createBots(match, rnd = Math.random){
       else if (b.hunting && b.lost > PATROL.lose){ b.hunting = false; b.field = null; }
     }
     if (!b.field) b.field = routes[Math.floor(rnd() * routes.length)];
-    const k = b.boost ?? 1;
+    const k = (b.boost ?? 1) * match.speedOf(b);
     if (!walk(b, wild, b.field, (b.hunting ? PATROL.chase : PATROL.walk) * k, dt)) b.field = b.hunting ? b.field : null;
   }
 
+  function stepCaptive(p, dt){   // пишет слово или ждёт, пока книга чихнёт
+    p.think = (p.think ?? 5 + rnd() * 8) - dt; match.move(p.id, p.warp, p.pos, p.f, 4);
+    if (p.think > 0) return;
+    p.think = 4 + rnd() * 4; const w = p.cage.task.word;
+    match.answer(p.id, 'c' + rnd(), 'cage', 0, rnd() < PUPIL.right ? w : w + 'x');
+  }
+  function toss(p, m){   // отбивается книгой, если Хранитель близко
+    if (match.clock < p.reloadAt || (m.toss ?? 0) > match.clock) return;
+    m.toss = match.clock + 0.6;
+    const c = match.catchers.find(c => !match.isImmune(c) && sees(p.pos, c.pos, 7)); if (!c) return;
+    const off = (1 - PUPIL.aim) * 2 * (rnd() - 0.5), dx = c.pos.x - p.pos.x, dz = c.pos.z - p.pos.z, a = Math.atan2(dx, dz) + off;
+    match.throwBook(p.id, [p.pos.x + Math.sin(a) * 0.5, 1.3, p.pos.z + Math.cos(a) * 0.5], [Math.sin(a), 0.06, Math.cos(a)]);
+  }
+  function help(p, m, dt){   // проходя мимо клетки, выручает товарища
+    const q = level.points.find(o => o.id === 'cage');
+    if (!q || !match.captives().length || Math.hypot(p.pos.x - q.x, p.pos.z - q.z) > 9){ m.hold = 0; return false; }
+    if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) > q.r - 0.3){ const body = { pos: p.pos, f: p.f }; walk(body, nav, goals.cage, PUPIL.speed, dt); match.move(p.id, p.warp, body.pos, body.f, 0); return true; }
+    match.move(p.id, p.warp, p.pos, p.f, 0);
+    if ((m.hold = (m.hold ?? 0) + dt) >= q.hold){ m.hold = 0; match.rescue(p.id); }
+    return true;
+  }
   function stepPupil(p, dt){
+    if (p.cage) return stepCaptive(p, dt);
     let m = minds.get(p.id);
     if (!m || m.warp !== p.warp){ m = { warp: p.warp, goal: null, wait: 0.5 + rnd() * 2, n: m?.n ?? 0 }; minds.set(p.id, m); }
     if ((m.wait -= dt) > 0){ match.move(p.id, p.warp, p.pos, p.f, p.flags); return; }
+    toss(p, m);
+    if (help(p, m, dt)) return;
     const open = match.stations.filter(s => s.done < s.steps.length);
     if (m.goal !== 'exit' && (!m.goal || !open.some(s => s.id === m.goal))){
       m.reading = null;
@@ -59,10 +83,10 @@ export function createBots(match, rnd = Math.random){
     match.move(p.id, p.warp, p.pos, p.f, 4);
     if (m.goal === 'exit'){ match.exit(p.id); return; }
     const s = open.find(o => o.id === m.goal);
-    if (!m.reading || m.reading.step !== s.done) m.reading = { step: s.done, t: PUPIL.read + rnd() * PUPIL.readMore };
+    if (!m.reading || m.reading.step !== s.done) m.reading = { step: s.done, t: PUPIL.read + rnd() * PUPIL.readMore + (s.steps[s.done].kind === 'type' ? PUPIL.type + rnd() * PUPIL.typeMore : 0) };
     if ((m.reading.t -= dt) > 0) return;
-    const right = s.steps[s.done].answer;
-    match.answer(p.id, 'b' + (++m.n), s.id, s.done, rnd() < PUPIL.right ? right : (right + 1) % s.steps[s.done].options.length);
+    const task = s.steps[s.done], good = rnd() < PUPIL.right;
+    match.answer(p.id, 'b' + (++m.n), s.id, s.done, task.kind === 'type' ? (good ? task.word : task.word + 'x') : good ? task.answer : (task.answer + 1) % task.options.length);
     m.reading = m.reading && s.done === m.reading.step ? { step: s.done, t: 2 + rnd() * 3 } : null;
   }
 

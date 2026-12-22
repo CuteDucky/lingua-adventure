@@ -34,7 +34,7 @@ const FLOOR = { H: '#a8754c', S: '#b58a4a', W: '#5f918a', A: '#8b76a8', k: '#8a6
 
 const FURNITURE = [   // [вид, x, z, ширина X, глубина Z, высота]
   // зал
-  ['table', -5.2, 8.2, 2.6, 1.2, 0.8], ['table', 5.2, 8.2, 2.6, 1.2, 0.8],
+  ['table', -5.4, 9.4, 1.2, 2.4, 0.8], ['table', 5.4, 9.4, 1.2, 2.4, 0.8],
   ['pillar', -7.4, 16, 0.8, 0.8, 3.8], ['pillar', 7.4, 16, 0.8, 0.8, 3.8],
   // библиотека: шкафы образуют проходы, в которых можно уйти от погони
   ['shelf', -13.6, -8.9, 0.7, 2.6, 3], ['shelf', -9, -5.2, 0.7, 2.6, 3], ['shelf', -4.6, -8.9, 0.7, 2.6, 3],
@@ -71,6 +71,14 @@ export function buildMansion(){
     addBox(L, s.x, 0, s.z, 0.7, 1.05, 0.5, 'lectern');
     L.points.push({ type: 'book', ...s, r: 2.2, label: 'Книга' });
   }
+  // Клетка-книга в зале: сюда попадают пойманные. see — сквозь прутья видно и можно бросать.
+  const K = L.cage = { x: 0, z: 6.2, half: 1.6 }, t = 0.12, len = K.half * 2;
+  for (const s of [-1, 1]){
+    addBox(L, K.x + s * K.half, 0, K.z, t, 3, len + t, 'cage').see = true;
+    addBox(L, K.x, 0, K.z + s * K.half, len - t, 3, t, 'cage').see = true;
+  }
+  L.cageSpots = [[-0.8, -0.6], [0.8, -0.6], [-0.8, 0.7], [0.8, 0.7], [0, 0], [0, -0.9]].map(([x, z]) => ({ x: K.x + x, z: K.z + z }));
+  L.points.push({ type: 'cage', id: 'cage', x: K.x, z: K.z, r: 3.4, label: 'Спасти', hold: 2, color: '#4fe0d0', off: true });
   L.points.push({ type: 'exit', id: 'exit', x: 0, z: D / 2 - 0.4, r: 3, label: 'Открыть', title: 'Выход', color: '#ffd977' });
 
   // Перехват здесь не действует: зал с выходом и круги вокруг книг
@@ -78,7 +86,7 @@ export function buildMansion(){
     circles: STATIONS.map(s => ({ x: s.x, z: s.z, r: BOOK_SAFE_R })) };
   L.spawn = { x: 0, y: 0, z: 11, yaw: Math.PI };
   L.spawns = [-4, -1.4, 1.4, 4, -2.7, 2.7].map((x, i) => ({ x, y: 0, z: i < 4 ? 11.5 : 14, yaw: Math.PI }));
-  L.keeperSpawn = { x: 0, y: 0, z: -6.8, yaw: 0 };
+  L.keeperSpawn = { x: 0, y: 0, z: -5, yaw: 0 };
   L.patrolRoute = [[-14, -5], [-21, -14], [-14, -13], [-21, -7], [0, -7], [0, 1.6], [-8.5, 0], [8.5, 0], [21, -7], [14, -13], [21, -14], [14, -5], [-21, 14], [21, 14]]
     .map(([x, z]) => ({ x, z }));
 
@@ -103,7 +111,7 @@ export function buildMansion(){
   sign(lock, -10.5 + half, 0, Math.PI / 2); sign(cable, 10.5 - half, 0, -Math.PI / 2);
   sign(lock, -21, -3.5 - half, Math.PI); sign(cable, 21, -3.5 - half, Math.PI);
   sign(panel, 0, -10.5 + half, 0); sign(panel, -10.5 - half, -14, -Math.PI / 2); sign(panel, 10.5 + half, -14, Math.PI / 2);
-  L.decor.push({ type: 'clock', x: 0, y: 2.9, z: 3.5 + half, ry: 0 }, { type: 'exit', x: 0, y: 0, z: D / 2 - half, ry: Math.PI });
+  L.decor.push({ type: 'cage', ...K, y: 0, ry: 0 }, { type: 'clock', x: 0, y: 2.9, z: 3.5 + half, ry: 0 }, { type: 'exit', x: 0, y: 0, z: D / 2 - half, ry: Math.PI });
   return L;
 }
 

@@ -49,6 +49,7 @@ export function updateUI(dt, { plan, door, point }){
   set('jump', jump, v => { $('bJumpL').textContent = v; $('bJump').classList.toggle('hint', !!plan); });
   set('act', act, v => { $('bAct').classList.toggle('show', !!v); if (v) $('bActL').textContent = v; });
   set('dash', Math.max(0, player.dashCD / CFG.dashCooldown).toFixed(2), v => $('bDash').style.setProperty('--cd', v));
-  set('prompt', (act && `<div><b>E</b> — ${act.toLowerCase()}${point ? '' : ' дверь'}</div>`) + (plan ? `<div><b>Пробел</b> — ${jump.toLowerCase()}</div>` : ''),
+  set('hold', point?.hold ? (player.hold / point.hold).toFixed(2) : '0', v => { $('bAct').style.setProperty('--hold', v); $('prompt').style.setProperty('--hold', v); });
+  set('prompt', (act && `<div class="act">${point?.hold ? 'Удерживайте ' : ''}<b>E</b> — ${act.toLowerCase()}${point ? '' : ' дверь'}</div>`) + (plan ? `<div><b>Пробел</b> — ${jump.toLowerCase()}</div>` : ''),
     v => { $('prompt').innerHTML = v; });
 }

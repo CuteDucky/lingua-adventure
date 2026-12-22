@@ -10,16 +10,20 @@ import { createBots } from '../src/party/bots.js';
 import { mulberry32 } from '../src/util.js';
 
 const read = p => JSON.parse(readFileSync(new URL('../content/' + p, import.meta.url)));
-export const SETS = read('party.json').sets.map(s => ({ ...s, packs: s.packs.map(p => read(p + '.json')) }));
+const SETS = read('party.json').sets.map(s => ({ ...s, packs: s.packs.map(p => read(p + '.json')) }));
 
 function table(options = {}){
-  const log = [], M = createMatch({ level: buildMansion(), sets: SETS, rnd: mulberry32(5), onEvent: (t, d) => log.push(t) });
+  const log = [], M = createMatch({ level: buildMansion(), sets: SETS, rnd: mulberry32(5), onEvent: (t, d) => log.push([t, d]) });
   Object.assign(M.options, options); M.log = log;
-  M.go = (id, x, z, y = 0) => M.move(id, M.players.get(id).warp, { x, y, z }, 0, 0);
-  M.at = (id, station) => { const s = STATIONS.find(q => q.id === station) ?? { x: 0, z: 17 }; M.go(id, s.x + 1, s.z); };
-  let n = 0;
-  M.say = (id, station, right = true) => { const s = M.stations.find(q => q.id === station), t = s.steps[s.done];
-    return M.answer(id, ++n, station, s.done, right ? t.answer : (t.answer + 1) % 3); };
+  M.p = id => M.players.get(id);
+  M.go = (id, x, z, y = 0) => M.move(id, M.p(id).warp, { x, y, z }, 0, 0);
+  M.at = (id, place) => { const q = M.level.points.find(o => o.id === place); M.go(id, q.x + (place === 'cage' ? 2.2 : 1), q.z - (place === 'exit' ? 1 : 0)); };
+  let n = 0; M.try = (id, where, value, step) => M.answer(id, 'n' + ++n, where, step ?? M.stations.find(q => q.id === where)?.done ?? 0, value);
+  M.say = (id, station) => { const s = M.stations.find(q => q.id === station), t = s.steps[s.done]; return M.try(id, station, t.kind === 'type' ? t.word : t.answer); };
+  M.solve = (id, station) => { M.at(id, station); const s = M.stations.find(q => q.id === station); while (s.done < s.steps.length) M.say(id, station); };
+  M.wait = (t, dt = 0.05) => { for (let i = 0; i < Math.round(t / dt); i++){ for (const p of M.players.values()) if (!p.away) p.seen = M.clock; M.tick(dt); } };
+  const k = M.keeper = { kind: 'keeper', pos: { x: 0, y: 0, z: -16 } }; M.catchers = [k];
+  M.catch = id => { M.p(id).safeUntil = 0; M.go(id, 0.6, -7); k.pos = { x: 0, y: 0, z: -7 }; M.wait(0.05); k.pos = { x: 23, y: 0, z: -16 }; };
   return M;
 }
 
@@ -28,58 +32,93 @@ test('особняк: блоки не накладываются, всё дос�
   for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++)
     assert.ok([0, 1, 2].some(k => B[i].max[k] <= B[j].min[k] + e || B[j].max[k] <= B[i].min[k] + e), `${B[i].kind} ${B[i].min} и ${B[j].kind} ${B[j].min}`);
   const nav = buildNav(L), dist = fieldTo(nav, L.spawn.x, L.spawn.z);
-  for (const p of [...L.points, ...L.spawns, L.keeperSpawn, ...L.patrolRoute]){
+  for (const p of [...L.points.filter(p => p.type !== 'cage'), ...L.spawns, L.keeperSpawn, ...L.patrolRoute]){
     const c = cellAt(nav, p.x, p.z); assert.ok(c >= 0 && dist[c] >= 0, 'недостижимо: ' + JSON.stringify(p));
   }
-  for (const s of [...L.spawns, L.keeperSpawn]) for (const b of B) assert.ok(!playerHit(b, s.x, 0, s.z), 'старт занят: ' + b.kind);
-  let open = 0, reach = 0; for (let i = 0; i < nav.open.length; i++) if (nav.open[i]){ open++; if (dist[i] >= 0) reach++; }
-  assert.ok(reach / open > 0.99, `закрытые карманы: ${open - reach} клеток`);
+  for (const s of [...L.spawns, L.keeperSpawn, ...L.cageSpots]) for (const b of B) assert.ok(!playerHit(b, s.x, 0, s.z), `место занято: ${b.kind} ${s.x} ${s.z}`);
+  const inCage = i => { const x = nav.x0 + i % nav.cols * 0.5, z = nav.z0 + Math.floor(i / nav.cols) * 0.5; return Math.abs(x - L.cage.x) < L.cage.half && Math.abs(z - L.cage.z) < L.cage.half; };
+  let lost = 0, open = 0; for (let i = 0; i < nav.open.length; i++) if (nav.open[i] && !inCage(i)){ open++; if (dist[i] < 0) lost++; }
+  assert.ok(lost / open < 0.01, `закрытые карманы: ${lost} клеток`);
   assert.ok(isSafe(L, 0, 12) && isSafe(L, -17.5, 3.5) && !isSafe(L, 0, -7) && !isSafe(L, L.keeperSpawn.x, L.keeperSpawn.z));
 });
 
-test('полная победа: три книги и выход', () => {
-  const M = table(); M.join('a'); M.join('b');
-  assert.ok(M.start()); assert.equal(M.left, 360);
-  for (const s of STATIONS){ M.at('a', s.id); assert.equal(M.say('a', s.id).solved, false); assert.equal(M.say('a', s.id).solved, true); }
-  assert.equal(M.solved(), 3); M.at('b', 'exit'); assert.ok(M.exit('b')); assert.equal(M.result.winner, 'students');
+test('победа: три печати и один беглец, пленные побеждают вместе со всеми', () => {
+  const M = table(); M.join('a'); M.join('b'); M.start(); assert.equal(M.left, 360);
+  M.at('a', 'exit'); assert.equal(M.exit('a'), false, 'рано');
+  for (const s of STATIONS) M.solve('a', s.id);
+  assert.equal(M.solved(), 3); M.catch('b'); assert.ok(M.p('b').cage);
+  M.at('b', 'exit'); assert.equal(M.exit('b'), false, 'пленник открыть не может');
+  M.at('a', 'exit'); assert.ok(M.exit('a')); assert.equal(M.result.winner, 'students'); assert.deepEqual(M.view().book, [M.p('b').slot]);
 });
 
-test('ответы: ошибка с подсказкой, повтор попытки, одновременный ответ, расстояние', () => {
-  const M = table(); M.join('a'); M.join('b'); M.start();
-  assert.equal(M.say('a', 'lock').res, 'no');                       // далеко от книги
-  M.at('a', 'lock'); M.at('b', 'lock');
-  const w = M.say('a', 'lock', false); assert.equal(w.res, 'wrong'); assert.ok(w.hint); assert.equal(M.stations[0].done, 0);
-  const t = M.stations[0].steps[0].answer;
-  assert.equal(M.answer('a', 'n1', 'lock', 0, t).res, 'ok');
-  assert.equal(M.answer('a', 'n1', 'lock', 0, t).res, 'ok'); assert.equal(M.stations[0].done, 1);   // то же сообщение ещё раз
-  assert.equal(M.answer('b', 'n2', 'lock', 0, t).res, 'late'); assert.equal(M.stations[0].done, 1); // товарищ опоздал на миг
-  assert.ok(!JSON.stringify(M.view()).includes('"answer"'));
+test('ввод слова: регистр, пробелы, лишняя буква, подсказка, образец, torch', () => {
+  const M = table(); M.join('a'); M.start();
+  assert.equal(M.try('a', 'lock', 'key').res, 'no', 'далеко от книги'); M.at('a', 'lock');
+  const w1 = M.try('a', 'lock', 'keey'); assert.equal(w1.res, 'wrong'); assert.ok(w1.hint); assert.equal(w1.len, 3); assert.equal(w1.sample, undefined);
+  assert.equal(M.try('a', 'lock', 'ke').sample, 'key'); assert.equal(M.try('a', 'lock', '  KEY ').res, 'ok');
+  M.at('a', 'panel'); assert.equal(M.try('a', 'panel', 'Torch').res, 'ok');
+  assert.equal(M.stations[2].steps[1].kind, 'pick'); const right = M.stations[2].steps[1].answer;
+  assert.equal(M.try('a', 'panel', (right + 1) % 3).res, 'wrong'); assert.equal(M.stations[2].done, 1, 'ошибка команды повторяет только второй шаг');
+  const v = JSON.stringify(M.view()); assert.ok(!v.includes('"answer') && !v.includes('scissors'), 'ответы не уходят на телефоны');
 });
 
-test('выход закрыт до трёх книг, при нуле побеждают часы', () => {
-  const M = table({ minutes: 1 }); M.join('a'); M.start(); M.at('a', 'exit'); assert.equal(M.exit('a'), false);
-  for (const s of STATIONS){ M.at('a', s.id); M.say('a', s.id); M.say('a', s.id); }
-  M.at('a', 'exit'); for (let i = 0; i < 61; i++){ M.tick(1); M.players.get('a') && (M.players.get('a').seen = M.clock); }
+test('одновременный ответ и повтор сообщения не удваивают прогресс', () => {
+  const M = table(); M.join('a'); M.join('b'); M.start(); M.at('a', 'lock'); M.at('b', 'lock');
+  assert.equal(M.answer('a', 'x', 'lock', 0, 'key').res, 'ok'); assert.equal(M.answer('a', 'x', 'lock', 0, 'key').res, 'ok');
+  assert.equal(M.answer('b', 'y', 'lock', 0, 'key').res, 'late'); assert.equal(M.stations[0].done, 1);
+});
+
+test('при нуле побеждают часы', () => {
+  const M = table({ minutes: 1 }); M.join('a'); M.start(); for (const s of STATIONS) M.solve('a', s.id); M.at('a', 'exit'); M.wait(60.2);
   assert.equal(M.result.winner, 'keeper'); assert.equal(M.exit('a'), false);
 });
 
-test('перехват: возврат в зал, защита, безопасные зоны, стены', () => {
-  const M = table(); M.join('a'); M.start(); const p = M.players.get('a'), k = { kind: 'keeper', pos: { x: 0, y: 0, z: -7 } }; M.catchers.push(k);
-  M.go('a', 0.8, -7); const old = p.warp; M.tick(0.05);
-  assert.equal(p.warp, old + 1); assert.ok(isSafe(M.level, p.pos.x, p.pos.z)); assert.ok(M.isProtected(p)); assert.equal(p.stats.caught, 1);
-  M.move('a', old, { x: 0.8, y: 0, z: -7 }, 0, 0); assert.ok(p.pos.z > 5, 'старое положение после переноса должно отбрасываться');
-  M.go('a', 0.8, -7); M.tick(1); assert.equal(p.stats.caught, 1, 'защита 5 секунд'); M.go('a', 0.8, -7); M.tick(3); M.go('a', 0.8, -7); M.tick(1.5); assert.equal(p.stats.caught, 2);
-  p.safeUntil = 0; k.pos = { x: -17.5, y: 0, z: 1.5 }; M.at('a', 'lock'); M.tick(0.05); assert.equal(p.stats.caught, 2, 'у книги безопасно');
-  k.pos = { x: -9.9, y: 0, z: -14 }; M.go('a', -11.1, -14.0 + 2.6); k.pos.z = -14 + 2.6; M.tick(0.05); assert.equal(p.stats.caught, 2, 'сквозь стену нельзя');
+test('поимка: клетка, старые координаты, безопасные зоны, стены', () => {
+  const M = table(); M.join('a'); M.start(); const p = M.p('a'), old = p.warp; M.catch('a');
+  assert.ok(p.cage); assert.equal(p.warp, old + 1); assert.ok(Math.abs(p.pos.x - M.level.cage.x) < 1.6 && Math.abs(p.pos.z - M.level.cage.z) < 1.6);
+  M.move('a', old, { x: 0.8, y: 0, z: -7 }, 0, 0); assert.ok(p.pos.z > 4, 'положение до переноса отбрасывается');
+  assert.ok(M.view().pl[0].j.t > 19); M.wait(20.1); assert.equal(p.cage, null, 'через 20 секунд книга чихает'); assert.ok(M.isProtected(p));
+  const caught = p.stats.caught; M.go('a', 0.6, -7); M.keeper.pos = { x: 0, y: 0, z: -7 }; M.wait(1); assert.equal(p.stats.caught, caught, 'защита 5 секунд');
+  p.safeUntil = 0; M.keeper.pos = { x: -17.5, y: 0, z: 1.5 }; M.at('a', 'lock'); M.wait(0.1); assert.equal(p.stats.caught, caught, 'у книги безопасно');
+  M.keeper.pos = { x: -9.9, y: 0, z: -11.4 }; M.go('a', -11.1, -11.4); M.wait(0.1); assert.equal(p.stats.caught, caught, 'сквозь стену нельзя');
 });
 
-test('места: лимит, возврат после блокировки экрана, замена группы', () => {
+test('освобождение: своё слово, товарищ, все в плену, без двойного выхода', () => {
+  const M = table(); M.join('a'); M.join('b'); M.start(); M.catch('a');
+  assert.equal(M.rescue('b'), false, 'далеко'); assert.equal(M.try('a', 'cage', 'zzz').res, 'wrong'); assert.equal(M.try('a', 'cage', M.p('a').cage.task.word).res, 'ok'); assert.equal(M.p('a').cage, null);
+  M.catch('a'); M.at('b', 'cage'); const w = M.p('a').warp; assert.ok(M.rescue('b')); assert.equal(M.rescue('b'), false); assert.equal(M.p('a').warp, w + 1); assert.equal(M.p('b').stats.rescues, 1);
+  assert.equal(M.try('a', 'cage', 'key').res, 'late', 'уже свободен');
+  M.catch('a'); M.catch('b'); assert.equal(M.captives().length, 2); assert.equal(M.rescue('b'), false, 'пленник не спасает'); assert.equal(M.phase, 'play'); M.wait(21); assert.equal(M.captives().length, 0);
+});
+
+test('бросок: замедление, неуязвимость, перезарядка, стены, из зоны книги нельзя', () => {
+  const M = table(); M.join('a'); M.join('b'); M.start(); const k = M.keeper, far = () => { M.go('a', 0, -8); k.pos = { x: 6, y: 0, z: -7 }; M.go('b', 0, -5.6); };
+  const toss = id => { const p = M.p(id).pos; return M.throwBook(id, [p.x, 1.3, p.z], [k.pos.x - p.x, 0.5, k.pos.z - p.z]); };
+  far(); assert.ok(toss('a')); assert.equal(toss('a'), false, 'перезарядка'); M.wait(0.5); assert.equal(M.fxOf(k), 'slow'); assert.equal(M.speedOf(k), 0.5); assert.equal(M.p('a').stats.hits, 1);
+  far(); assert.ok(toss('b')); M.wait(1.2); assert.equal(M.fxOf(k), null); assert.ok(M.isImmune(k)); assert.equal(M.p('b').stats.hits, 0);
+  far(); M.wait(2); assert.ok(toss('a')); M.wait(0.5); assert.equal(M.fxOf(k), null, 'неуязвим 4 секунды'); far(); M.wait(3.5); assert.ok(toss('b')); M.wait(0.5); assert.equal(M.fxOf(k), 'slow');
+  M.go('a', -11.5, -14); k.pos = { x: -8, y: 0, z: -14.01 }; k.immuneUntil = 0; k.fx = null; M.level.doors.forEach(d => { d.box.active = true; }); assert.ok(toss('a')); M.wait(0.5); assert.equal(M.fxOf(k), null, 'дверь закрывает от броска');
+  M.wait(3); M.at('a', 'lock'); assert.equal(toss('a'), false);
+});
+
+test('магия: только в укрытии, два заряда, щит, мороз, ошибка и поимка не тратят', () => {
+  const M = table(); M.join('a'); M.start(); const p = M.p('a'), k = M.keeper;
+  M.go('a', 0, -9); assert.equal(M.try('a', 'magic', 'shield').res, 'no'); M.go('a', 0, 12);
+  assert.equal(M.try('a', 'magic', 'sheild').res, 'wrong'); assert.equal(p.charges, 2); assert.equal(M.try('a', 'magic', 'Shield').res, 'ok'); assert.equal(M.try('a', 'magic', 'freeze').res, 'no', 'готово одно заклинание');
+  M.catch('a'); assert.equal(p.spell, 'shield'); assert.equal(M.cast('a'), false); M.wait(26); assert.equal(p.charges, 2);
+  M.go('a', 0.6, -7); p.safeUntil = 0; assert.ok(M.cast('a')); assert.equal(p.charges, 1); k.pos = { x: 0, y: 0, z: -7 }; const c = p.stats.caught; M.wait(2.8); assert.equal(p.stats.caught, c); M.wait(0.4); assert.equal(p.stats.caught, c + 1);
+  M.wait(26); k.pos = { x: 6, y: 0, z: -7 }; M.go('a', 0, 12); assert.equal(M.try('a', 'magic', 'freeze').res, 'ok'); M.go('a', 0, -7.01); assert.ok(M.cast('a')); assert.equal(p.charges, 1);
+  p.safeUntil = M.clock + 9; assert.ok(M.throwBook('a', [0, 1.3, -7], [6, 0.5, 0])); assert.equal(p.charges, 0); M.wait(0.5); assert.equal(M.fxOf(k), 'freeze'); assert.equal(M.speedOf(k), 0);
+  p.safeUntil = 0; M.go('a', 5.4, -7); M.wait(0.3); assert.equal(p.cage, null, 'замороженный не ловит');
+});
+
+test('места: лимит, возврат после блокировки экрана, смена группы', () => {
   const M = table({ max: 3 }); for (const id of ['a', 'b', 'c']) assert.ok(M.join(id)); assert.equal(M.join('d'), null);
-  M.start(); const slot = M.players.get('b').slot;
-  M.tick(RULES.awayAfter + 1); assert.ok(M.players.get('b').away); assert.equal(M.catchable(M.players.get('b')), false);
-  assert.equal(M.join('b').slot, slot); assert.equal(M.players.get('b').away, false);
-  M.stop(); assert.equal(M.result.winner, 'stopped'); M.toLobby(true); assert.equal(M.players.size, 1); // остались только те, кто на связи
-  M.toLobby(false); assert.equal(M.players.size, 0); assert.ok(M.join('d')); assert.ok(M.start()); assert.equal(M.solved(), 0); assert.equal(M.round, 2);
+  M.start(); const slot = M.p('b').slot; M.solve('b', 'lock'); M.p('b').charges = 1;
+  M.tick(RULES.awayAfter + 1); assert.ok(M.p('b').away); assert.equal(M.catchable(M.p('b')), false);
+  const b = M.join('b'); assert.equal(b.slot, slot); assert.equal(b.away, false); assert.equal(b.charges, 1); assert.equal(M.solved(), 1);
+  M.stop(); assert.equal(M.result.winner, 'stopped'); M.toLobby(true); assert.equal(M.players.size, 1);
+  M.toLobby(false); assert.equal(M.players.size, 0); assert.ok(M.join('d')); assert.ok(M.start()); assert.equal(M.solved(), 0); assert.equal(M.round, 2); assert.equal(M.p('d').charges, 2);
 });
 
 test('две партии подряд ботами: без сбоев и без ручной очистки', () => {

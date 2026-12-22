@@ -1,17 +1,18 @@
 // Оценка баланса: сотни партий ботами. node tools/balance.mjs [партий]
-// Ученики-боты думают 5–10 с над шагом и ошибаются в 25% случаев. «Ведущий» — упорный преследователь.
+// Ученики-боты: чтение 4–8 с, ввод слова ещё 5–12 с, 25% ошибок. Множитель «медленнее» — для новичков на телефоне. «Ведущий» — упорный преследователь.
 import '../tests/setup.mjs';
 import { readFileSync } from 'node:fs';
 import { buildMansion } from '../src/mansion.js';
 import { createMatch } from '../src/party/rules.js';
-import { createBots, PATROL } from '../src/party/bots.js';
+import { createBots, PATROL, PUPIL } from '../src/party/bots.js';
 import { mulberry32 } from '../src/util.js';
 
 const read = p => JSON.parse(readFileSync(new URL('../content/' + p, import.meta.url)));
 const base = read('party.json').sets.map(s => ({ ...s, packs: s.packs.map(p => read(p + '.json')) }));
 // Для расчёта с большим числом связок размножаем вопросы
 const sets = base.map(s => ({ ...s, packs: s.packs.map(p => ({ ...p, questions: Array.from({ length: 6 }, () => p.questions).flat() })) }));
-const RUNS = +(process.argv[2] ?? 60);
+const RUNS = +(process.argv[2] ?? 60), SLOW = +(process.argv[3] ?? 1);
+for (const k of ['read', 'readMore', 'type', 'typeMore']) PUPIL[k] *= SLOW; PUPIL.speed /= Math.sqrt(SLOW);
 
 function play(seed, { pupils, pairs, patrols, chase }){
   const rnd = mulberry32(seed), M = createMatch({ level: buildMansion(), sets, rnd }), bots = createBots(M, rnd);

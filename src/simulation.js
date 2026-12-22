@@ -5,7 +5,7 @@ import { generateLevel } from './generator.js';
 import { resetPlayer, probeParkour, updateJump, tryDash, stepPlayer } from './player.js';
 import { nearestDoor, toggleDoor, stepDoors } from './doors.js';
 import { stepBodies, clearBodies } from './bodies.js';
-import { fire } from './combat.js';
+import { fire, aim } from './combat.js';
 import { emit } from './events.js';
 
 export const loadLevel = seed => useLevel(generateLevel(seed));
@@ -56,11 +56,18 @@ export function update(dt, eye, fwd){
   }
 
   updateJump(input.jump, plan, dt);
-  if (input.dash) tryDash(mx, mz, mag);
-  if (input.interact && point) emit('use', { point });
+  if (input.dash && !player.noDash) tryDash(mx, mz, mag);
+  if (point?.hold){   // удерживать, а не нажимать: спасение товарища
+    player.hold = input.holding ? player.hold + dt : 0;
+    if (player.hold >= point.hold){ player.hold = 0; input.holding = false; emit('use', { point }); }
+  } else player.hold = 0;
+  if (input.interact && point){ if (!point.hold) emit('use', { point }); }
   else if (input.interact && door) toggleDoor(door);
   player.fireCD -= dt; player.dashCD -= dt;
-  if (game.mode === 'sandbox' && (input.attack || input.attackHeld) && player.fireCD <= 0){ fire(eye, fwd); player.fireCD = CFG.fireRate; }
+  if ((input.attack || input.attackHeld) && player.fireCD <= 0){
+    if (game.mode === 'sandbox') fire(eye, fwd); else if (input.attack) emit('throw', aim(eye, fwd));
+    player.fireCD = CFG.fireRate;
+  }
   input.jump = input.dash = input.interact = input.attack = false;
 
   // физика мелкими шагами, чтобы не пролетать сквозь стены

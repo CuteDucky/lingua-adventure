@@ -16,19 +16,22 @@ export function initInput(canvas){
 function initKeyboard(){
   addEventListener('keydown', e => {
     if (e.target.tagName === 'INPUT') return;
-    if (input.frozen){ if (!e.repeat) emit('key', { code: e.code }); if (e.code === 'Space') e.preventDefault(); return; }
+    if (e.code === 'Tab' && game.mode === 'party'){ e.preventDefault(); if (!e.repeat) emit('cmd:panel'); return; }
+    if (input.frozen){ if (!e.repeat || e.code === 'Backspace') emit('key', { code: e.code }); if (/^(Space|Backspace|Tab|Quote|Slash)$/.test(e.code)) e.preventDefault(); return; }
     if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
     if (e.code === 'KeyH'){ emit('cmd:help'); return; }
     emit('cmd:dismiss-help');
+    if (e.code === 'KeyE') input.holding = true;
     if (PRESS[e.code]) input[PRESS[e.code]] = true;
+    else if (e.code === 'KeyQ') emit('magic');
     else if (e.code === 'KeyC') emit('cmd:camera');
     else if (e.code === 'KeyN' && game.mode === 'sandbox') emit('cmd:new-level');
     else if (/^Digit\d$/.test(e.code) && CAM_MODES[+e.code[5] - 1]) emit('cmd:camera', { mode: +e.code[5] - 1 });
   });
-  addEventListener('keyup', e => keys.delete(e.code));
-  addEventListener('blur', () => { keys.clear(); input.attackHeld = false; });
+  addEventListener('keyup', e => { keys.delete(e.code); if (e.code === 'KeyE') input.holding = false; });
+  addEventListener('blur', () => { keys.clear(); input.attackHeld = input.holding = false; });
 }
 
 function initMouse(canvas){
@@ -78,7 +81,9 @@ function initPointers(canvas, mouse){
     e.preventDefault(); document.body.classList.add('used'); capture(el, e);
     const action = el.dataset.b;
     active.set(e.pointerId, { kind: 'btn', action, el, x: e.clientX, y: e.clientY });
-    el.classList.add('active'); input[action] = true;
+    el.classList.add('active');
+    if (action === 'magic'){ emit('magic'); return; }
+    input[action] = true; if (action === 'interact') input.holding = true;
     if (action === 'attack') input.attackHeld = true;
   }));
 
@@ -101,7 +106,7 @@ function initPointers(canvas, mouse){
     const p = active.get(e.pointerId); if (!p) return;
     active.delete(e.pointerId);
     if (p.kind === 'stick'){ input.stick.x = input.stick.y = 0; stick.style.display = 'none'; }
-    if (p.kind === 'btn'){ p.el.classList.remove('active'); if (p.action === 'attack') input.attackHeld = false; }
+    if (p.kind === 'btn'){ p.el.classList.remove('active'); if (p.action === 'attack') input.attackHeld = false; if (p.action === 'interact') input.holding = false; }
   };
   addEventListener('pointerup', end); addEventListener('pointercancel', end);
 }

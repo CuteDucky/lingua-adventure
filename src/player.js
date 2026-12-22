@@ -5,7 +5,7 @@ import { playerHit, boxHit, overXZ, freeAt, groundAt, rayRange } from './collisi
 import { breakDoor } from './doors.js';
 import { emit } from './events.js';
 
-const NO_CLIMB = new Set(['wall', 'pillar', 'door']);   // сюда залезть нельзя при любой высоте
+const NO_CLIMB = new Set(['wall', 'pillar', 'door', 'shelf', 'cage']);   // сюда залезть нельзя при любой высоте
 
 export function resetPlayer(){
   const s = game.level.spawn;
@@ -134,8 +134,9 @@ export function stepPlayer(h, mx, mz){
     player.dashT -= h;
     v.set(player.dashDir.x * CFG.dashSpeed, 0, player.dashDir.z * CFG.dashSpeed);
   } else {
-    const acc = (player.grounded ? CFG.accel : CFG.airAccel) * h;
-    const V = CFG.walk * player.speedK, dx = mx * V - v.x, dz = mz * V - v.z, dl = Math.hypot(dx, dz), k = dl <= acc ? 1 : acc / dl;
+    const V = CFG.walk * player.speedK, fast = Math.hypot(v.x, v.z) > V * 1.05;   // разгон рывка гасим и в воздухе, иначе он уносит вдвое дальше
+    const acc = (player.grounded || fast ? CFG.accel : CFG.airAccel) * h,
+      dx = mx * V - v.x, dz = mz * V - v.z, dl = Math.hypot(dx, dz), k = dl <= acc ? 1 : acc / dl;
     v.x += dx * k; v.z += dz * k; v.y -= CFG.gravity * h;
   }
   for (const [key, idx] of [['x', 0], ['z', 2]]){

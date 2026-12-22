@@ -9,12 +9,12 @@ import * as props from './props.js';
 const { lam, unitBox, part } = props;
 export const MAT = {   // ключи совпадают с kind у коллайдеров и тел
   wall: lam(0xe9e3d5), crate: lam(0xd99a5b), barrier: lam(0xe0b04a), platform: lam(0x6fa3c7), pillar: lam(0x9a8c7a),
-  door: lam(0xa0522d), knob: lam(0xf2d16b), cube: lam(0xff4f6a, { emissive: 0x551020 }), debris: lam(0x8b4a22), ground: lam(0x9fb38a),
+  door: lam(0xa0522d), knob: lam(0xf2d16b), cube: lam(0xff4f6a, { emissive: 0x551020 }), tome: lam(0xc23b4e, { emissive: 0x33080f }), ice: lam(0x8fe3ff, { emissive: 0x1f6f9a }), page: lam(0xfff4d6, { emissive: 0x4a4030 }), debris: lam(0x8b4a22), ground: lam(0x9fb38a),
   shelf: lam(0xffffff), table: lam(0x8a5230), lectern: lam(0x6b3f27),
 };
 const THEMES = {
   day: { sky: 0xbcd6ec, fog: [28, 75], hemi: [0xffffff, 0xb9b2a8, 0.68], sun: [0xfff4e0, 0.42], mat: { wall: 0xe9e3d5, ground: 0x9fb38a, crate: 0xd99a5b, pillar: 0x9a8c7a } },
-  mansion: { sky: 0x1b1b3a, fog: [26, 62], hemi: [0xfff1dc, 0xa08fb0, 0.74], sun: [0xcfd8ff, 0.4], mat: { wall: 0x8a7a9e, ground: 0x22253f, crate: 0xb07a45, pillar: 0xc4b59a } },
+  mansion: { sky: 0x1c1440, fog: [26, 62], hemi: [0xf4e4ff, 0x9a86d0, 0.78], sun: [0xffd9f2, 0.38], mat: { wall: 0x7f6cb0, ground: 0x22253f, crate: 0xb07a45, pillar: 0xc4b59a } },
 };
 const SHADOW_SPAN = 44, SHADOW_MAP = 1024;
 
@@ -84,7 +84,7 @@ function buildLevel(L){
 
   // Все неподвижные блоки одного вида рисуются одной командой: важно для телефонов.
   const byKind = new Map();
-  for (const b of L.boxes) if (!b.door){ if (!byKind.has(b.kind)) byKind.set(b.kind, []); byKind.get(b.kind).push(b); }
+  for (const b of L.boxes) if (!b.door && b.kind !== 'cage'){ if (!byKind.has(b.kind)) byKind.set(b.kind, []); byKind.get(b.kind).push(b); }
   const o = new THREE.Object3D();
   for (const [kind, list] of byKind){
     const im = new THREE.InstancedMesh(unitBox, MAT[kind], list.length);
@@ -102,13 +102,13 @@ function buildLevel(L){
   pointViews = L.points.map(q => {
     const g = new THREE.Group(); g.position.set(q.x, 0, q.z); g.userData.point = q;
     if (q.type === 'book') g.add(props.makeBook(q.color));
-    if (q.icon || q.type === 'exit'){ const b = props.makeBeacon(q.icon ?? 'door', q.color); b.position.y = q.type === 'exit' ? 3.9 : 2.3; g.add(b); g.userData.beacon = b; }
+    if (q.icon || q.type !== 'book'){ const b = props.makeBeacon(q.icon ?? (q.type === 'exit' ? 'door' : 'help'), q.color); b.position.y = q.type === 'book' ? 2.3 : 3.9; g.add(b); g.userData.beacon = b; }
     return g;
   });
   decorViews = (L.decor ?? []).map(d => {
-    const m = d.type === 'clock' ? props.makeClock() : props.makeExit(); m.position.set(d.x, d.y, d.z); m.rotation.y = d.ry; m.userData.type = d.type;
+    const m = { clock: props.makeClock, exit: props.makeExit, cage: props.makeCage }[d.type](d); m.position.set(d.x, d.y, d.z); m.rotation.y = d.ry; m.userData.type = d.type;
     if (d.type === 'exit') m.userData.lamps = L.points.filter(q => q.type === 'book').map((q, i) => {
-      const lamp = part(new THREE.SphereGeometry(0.17, 14, 10), new THREE.MeshBasicMaterial({ color: 0x3a3145 }), [1 - i, 3.6, 0.16]); m.add(lamp); return { lamp, q };
+      const lamp = part(new THREE.BoxGeometry(0.34, 0.34, 0.12), new THREE.MeshBasicMaterial({ color: 0x3a3145 }), [1 - i, 3.6, 0.16]); m.add(lamp); return { lamp, q };
     });
     return m;
   });
@@ -139,7 +139,7 @@ function syncActors(){
     v.fig.visible = !a.hidden;
     v.fig.position.set(a.pos.x, a.pos.y + (a.kind === 'patrol' ? 0.12 + Math.sin(performance.now() / 400) * 0.08 : 0), a.pos.z);
     v.fig.rotation.set(a.lean ?? 0, a.f, 0);
-    v.fig.userData.shield.visible = !!a.shield; props.fadeFigure(v.fig, !!a.ghost);
+    v.fig.userData.shield.visible = !!(a.shield || a.immune || a.frozen); v.fig.userData.shield.material.color.set(a.frozen ? 0x8fe3ff : a.immune ? 0xff6ad5 : 0xffd977); props.fadeFigure(v.fig, !!a.ghost);
   }
 }
 
@@ -153,6 +153,7 @@ function syncPoints(){
   }
   for (const m of decorViews){
     if (m.userData.type === 'clock') m.userData.set(L.clock ?? 6);
+    else if (m.userData.type === 'cage'){ const busy = !!L.points.find(q => q.type === 'cage')?.beacon; for (const c of m.userData.calls) c.visible = busy && Math.sin(t * 6) > -0.4; }
     else {
       const open = L.points.find(q => q.type === 'exit')?.open ? 1 : 0;
       m.userData.k = (m.userData.k ?? 0) + (open - (m.userData.k ?? 0)) * 0.05;

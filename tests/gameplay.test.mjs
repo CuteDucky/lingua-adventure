@@ -56,6 +56,11 @@ test('много рывков подряд: герой не проваливае
   run(1); assert.ok(player.lean < 0.001);
 });
 
+test('рывок в воздухе не дальше наземного', () => {
+  const dash = jump => { arena(); keys.add('KeyW'); run(0.5); if (jump){ input.jump = true; run(0.1); } const x = player.pos.x; input.dash = true; run(0.6); keys.clear(); return player.pos.x - x; };
+  const ground = dash(false), air = dash(true); assert.ok(air <= ground * 1.05, `${air.toFixed(2)} > ${ground.toFixed(2)}`); assert.ok(air > ground * 0.8);
+});
+
 for (const orient of ['v', 'h']) test(`дверь (${orient}): открыть, закрыть, выбить рывком`, () => {
   loadLevel(4815); keys.clear();
   const d = game.level.doors.find(x => x.orient === orient);

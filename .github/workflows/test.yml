@@ -10,3 +10,22 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm test
+      - run: npm run check-content
+  # Программа для ноутбука: свежая сборка всегда лежит по одной и той же ссылке
+  laptop:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: laptop-release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: server/build.sh
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view latest >/dev/null 2>&1 || gh release create latest --title "Программа для ноутбука" --notes "Запустите LinguaMansion.exe на ноутбуке ведущего. Подробности — docs/PARTY-GUIDE.md. Собирается автоматически из ветки main."
+          gh release upload latest server/dist/LinguaMansion.exe --clobber

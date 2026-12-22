@@ -6,6 +6,8 @@ export const unitBox = new THREE.BoxGeometry(1, 1, 1);
 const cyl = new THREE.CylinderGeometry(0.3, 0.34, 1.25, 14), ball = new THREE.SphereGeometry(0.27, 16, 12);
 const robe = new THREE.CylinderGeometry(0.2, 0.52, 1.5, 16), bubble = new THREE.SphereGeometry(1, 20, 14);
 export const lam = (color, extra) => new THREE.MeshLambertMaterial({ color, shadowSide: THREE.DoubleSide, ...extra });
+export const PIXEL = '"Press Start 2P", ui-monospace, monospace';
+const inkMat = new THREE.MeshBasicMaterial({ color: 0x140c22, side: THREE.BackSide });
 const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 export function canvasTexture(w, h, paint){
@@ -71,8 +73,8 @@ export function makeSign(s){
   const tex = canvasTexture(320, 112, (x, w, h) => {
     roundRect(x, 4, 4, w - 8, h - 8, 18); x.fillStyle = '#231a2c'; x.fill(); x.lineWidth = 7; x.strokeStyle = s.color; x.stroke();
     drawIcon(x, s.icon, 58, h / 2, 62, s.color, 2.4);
-    let px = 42; do { x.font = `700 ${px}px ${FONT}`; px -= 2; } while (x.measureText(s.text).width > 196);
-    x.fillStyle = '#fff6e0'; x.textBaseline = 'middle'; x.fillText(s.text, 104, h / 2 + 2);
+    let px = 30; do { x.font = `${px}px ${PIXEL}`; px -= 2; } while (x.measureText(s.text).width > 196);
+    x.fillStyle = '#ffd34d'; x.textBaseline = 'middle'; x.fillText(s.text, 104, h / 2 + 2);
   });
   const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true }), m = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.95), mat);
   m.position.set(s.x, s.y, s.z); m.rotation.y = s.ry;
@@ -126,13 +128,15 @@ export function makeFigure({ kind, color }){
       part(unitBox, dark, [0, 1.54, 0.22], [0.36, 0.1, 0.12]), part(unitBox, dark, [0, 0.95, -0.32], [0.36, 0.45, 0.16]));
   }
   const shield = new THREE.Mesh(bubble, new THREE.MeshBasicMaterial({ color: 0xffd977, transparent: true, opacity: 0.22, depthWrite: false }));
+  // тёмный контур в духе аркадных спрайтов
+  for (const m of [...g.children]) if (m.geometry !== unitBox){ const o = new THREE.Mesh(m.geometry, inkMat); o.position.copy(m.position); o.scale.copy(m.scale).multiplyScalar(1.07); o.userData.ink = true; g.add(o); }
   shield.position.y = 0.95; shield.visible = false; g.add(shield); g.userData.shield = shield;
   g.rotation.order = 'YXZ';   // сначала поворот, потом наклон
   return g;
 }
 export function fadeFigure(g, ghost){
   if (g.userData.ghost === ghost) return; g.userData.ghost = ghost;
-  for (const m of g.children) if (m.isMesh && m !== g.userData.shield){ m.material.transparent = ghost; m.material.opacity = ghost ? 0.3 : 1; m.material.needsUpdate = true; }
+  for (const m of g.children) if (m.userData.ink) m.visible = !ghost; else if (m.isMesh && m !== g.userData.shield){ m.material.transparent = ghost; m.material.opacity = ghost ? 0.3 : 1; m.material.needsUpdate = true; }
 }
 
 export function makeExit(){   // парадная дверь с тремя лампами
@@ -163,4 +167,17 @@ export function makeClock(){
     x.beginPath(); x.arc(128, 128, 9, 0, 7); x.fillStyle = '#33233f'; x.fill(); tex.needsUpdate = true;
   };
   return m;
+}
+
+export function makeCage(d){   // клетка-книга: прутья между двумя обложками
+  const g = new THREE.Group(), gold = lam(0xe8c25a, { emissive: 0x3a2a08 }), cover = lam(0x4b2a7a), n = 7, h = d.half;
+  const bars = new THREE.InstancedMesh(unitBox, gold, n * 4), o = new THREE.Object3D(); let k = 0;
+  for (let i = 0; i < n; i++) for (const s of [-1, 1]) for (const turn of [0, 1]){
+    const a = -h + (i + 0.5) * 2 * h / n; o.position.set(turn ? s * h : a, 1.5, turn ? a : s * h); o.scale.set(0.09, 3, 0.09); o.updateMatrix(); bars.setMatrixAt(k++, o.matrix);
+  }
+  bars.castShadow = true; bars.frustumCulled = false;
+  g.add(bars, part(unitBox, cover, [0, 3.06, 0], [2 * h + 0.5, 0.16, 2 * h + 0.5]), part(unitBox, cover, [0, 0.02, 0], [2 * h + 0.5, 0.06, 2 * h + 0.5]));
+  const tex = canvasTexture(256, 64, (x, w, H) => { x.fillStyle = '#231a2c'; x.fillRect(0, 0, w, H); x.strokeStyle = '#4fe0d0'; x.lineWidth = 6; x.strokeRect(3, 3, w - 6, H - 6); x.font = `26px ${PIXEL}`; x.fillStyle = '#4fe0d0'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('TEAM UP', w / 2, H / 2 + 2); });
+  for (const s of [-1, 1]){ const m = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.58), new THREE.MeshBasicMaterial({ map: tex })); m.position.set(0, 3.5, s * (h + 0.1)); if (s < 0) m.rotation.y = Math.PI; m.visible = false; g.add(m); (g.userData.calls ??= []).push(m); }
+  return g;
 }
