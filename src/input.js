@@ -1,5 +1,5 @@
 import { CFG, CAM_MODES } from './config.js';
-import { game, input, keys } from './state.js';
+import { game, input, keys, prefs } from './state.js';
 import { on, emit } from './events.js';
 
 // Клавиатура, мышь и касания -> state.input и команды. Правил игры здесь нет.
@@ -44,7 +44,7 @@ function initMouse(canvas){
   });
   document.addEventListener('mousemove', e => {
     if (!mouse.locked && !mouse.look) return;
-    input.lookX += e.movementX * CFG.mouseSens; input.lookY += e.movementY * CFG.mouseSens;
+    input.lookX += e.movementX * CFG.mouseSens * prefs.look; input.lookY += e.movementY * CFG.mouseSens * prefs.look;
   });
   mouse.down = e => {
     emit('cmd:dismiss-help'); canvas.focus();
@@ -70,7 +70,7 @@ function initPointers(canvas, mouse){
     e.preventDefault(); emit('cmd:dismiss-help');
     document.body.classList.add('touch', 'used'); capture(canvas, e);
     const hasStick = [...active.values()].some(p => p.kind === 'stick');
-    if (e.clientX < innerWidth / 2 && !hasStick){
+    if ((e.clientX < innerWidth / 2) !== prefs.lefty && !hasStick){
       active.set(e.pointerId, { kind: 'stick', x: e.clientX, y: e.clientY });
       stick.style.display = 'block'; stick.style.left = e.clientX + 'px'; stick.style.top = e.clientY + 'px';
       knob.style.transform = '';
@@ -96,7 +96,7 @@ function initPointers(canvas, mouse){
       const n = Math.min(1, len / R), m = n < CFG.stickDead ? 0 : (n - CFG.stickDead) / (1 - CFG.stickDead), a = Math.atan2(dy, dx);
       input.stick.x = Math.cos(a) * m; input.stick.y = -Math.sin(a) * m;
     } else {   // палец на кнопке тоже вращает камеру
-      input.lookX += dx * CFG.touchLookSens; input.lookY += dy * CFG.touchLookSens;
+      input.lookX += dx * CFG.touchLookSens * prefs.look; input.lookY += dy * CFG.touchLookSens * prefs.look;
       p.x = e.clientX; p.y = e.clientY;
     }
   });

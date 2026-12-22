@@ -1,10 +1,10 @@
-import { input, game, player } from '../state.js';
+import { input, game, player, prefs } from '../state.js';
 import { on, emit } from '../events.js';
 import { iconSvg, iconByCode } from '../icons.js';
-import { STATIONS, isSafe } from '../mansion.js';
-import { SPELLS, RULES } from './rules.js';
+import { STATIONS, LAYOUTS, isSafe } from '../mansion.js';
+import { SPELLS, RULES, ACCESSORIES } from './rules.js';
 import { play, speak, isMuted, setMuted } from '../sound.js';
-import { party, host, join, leave, takeSeat, leaveSeat, answer, tryExit, command, mySlot, heroOf, myself, rescue, cast, throwBook } from './session.js';
+import { party, host, join, leave, takeSeat, leaveSeat, answer, tryExit, command, mySlot, heroOf, myself, rescue, cast, throwBook, takeSecret, drink, wear } from './session.js';
 
 // Экраны партии: меню, лобби ведущего, ожидание ученика, карточка книги, счёт и итог.
 const $ = id => document.getElementById(id);
@@ -28,7 +28,7 @@ let card = null, busy = false, wasSolved = {}, lastSecond = null, stopArmed = 0;
 // ---------- переходы
 export function show(name){ for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === name); syncFreeze(); }
 const shown = name => $(name).classList.contains('on');
-function syncFreeze(){ document.body.classList.toggle('reading', !!card); input.frozen = !!card || [...document.querySelectorAll('.screen.on')].length > 0; if (input.frozen && document.pointerLockElement) document.exitPointerLock(); }
+function syncFreeze(){ document.body.classList.toggle('reading', !!card); player.reading = !!card; input.frozen = !!card || [...document.querySelectorAll('.screen.on')].length > 0; if (input.frozen && document.pointerLockElement) document.exitPointerLock(); }
 
 let openSandbox = () => {};
 export async function route(){
@@ -81,13 +81,15 @@ function renderHost(){
   html('hostOpts', seg('minutes', 'Минут на побег', [4, 5, 6, 7, 8].map(n => [n, n]), o.minutes) + seg('max', 'Мест в группе', [3, 4, 5, 6].map(n => [n, n]), o.max)
     + (M.sets.length > 1 ? seg('set', 'Задания', M.sets.map(s => [s.id, esc(s.title)]), o.set) : `<div class="row"><span>Задания</span><em>${esc(M.sets[0].title)}</em></div>`)
     + (max > 1 ? seg('pairs', 'Слов на книгу', Array.from({ length: Math.min(4, max) }, (_, i) => [i + 1, i + 1]), o.pairs) : '')
+    + seg('hearts', 'Сердец у ученика', [1, 2, 3].map(n => [n, n]), o.hearts)
+    + `<div class="row"><span>Мебель</span><div class="lays">${LAYOUTS.map((r, i) => `<button data-lay="${i}">${r.room}: <b>${o.layout[i]}</b></button>`).join('')}<button data-lay="mix">Перемешать</button></div></div>`
     + seg('role', 'Вы играете за', [['keeper', 'Хранителя'], ['watch', 'наблюдателя']], o.role) + chase(o)
     + seg('bots', 'Ученики-боты', [0, 1, 2, 3, 4].map(n => [n, n || 'нет']), o.bots, 'для репетиции'));
 }
 function renderPanel(){
   const M = party.match; if (!M || !shown('panel')) return;
   html('panelOpts', chase(M.options));
-  html('panelList', (party.view?.pl ?? []).map(p => `<li style="--c:${heroOf(p.s).color}"><i></i><b>${heroOf(p.s).name}</b><small>${p.a ? 'отошёл · ' : ''}${p.j ? 'в клетке · ' : ''}слов ${p.words}, пойман ${p.caught}</small></li>`).join(''));
+  html('panelList', (party.view?.pl ?? []).map(p => `<li style="--c:${heroOf(p.s).color}"><i></i><b>${heroOf(p.s).name}</b><small>${p.a ? 'отошёл · ' : ''}${p.j ? 'в клетке · ' : ''}сердец ${p.h}, слов ${p.words}${p.o ? ', вышел' : ''}</small></li>`).join(''));
 }
 function setOption(k, v){ command.option(k, v); if (k !== 'bots') store.set('la-host', { ...store.get('la-host', {}), [k]: v }); emit('party:link', {}); }
 
@@ -104,7 +106,7 @@ function renderSeat(){
   else if (free > 0) text = v.ph === 'play' ? 'Партия уже идёт, и есть свободное место.' : `В команде ${v.pl.length} из ${v.max}.`, btn = [v.ph === 'play' ? 'Присоединиться' : 'Занять место', takeSeatNow];
   else text = 'Все места заняты. Когда группа сменится, здесь появится кнопка.';
   $('seatText').textContent = text; B.hidden = !btn; if (btn){ B.textContent = btn[0]; B.onclick = btn[1]; }
-  if (seated && shown('seat')) show(null); else if (!seated && !shown('seat') && st !== 'lost') { closeCard(); show('seat'); }
+  if (seated && shown('seat')){ show(null); const n = store.get('la-wear', 0); if (n) wear(n); } else if (!seated && !shown('seat') && !shown('settings') && st !== 'lost') { closeCard(); show('seat'); }
 }
 function takeSeatNow(){
   takeSeat();
@@ -122,21 +124,37 @@ export function closeCard(){ if (!card) return; card = null; $('card').classList
 function taskOf(){
   if (card.where === 'magic') return { k: 'type' };
   if (card.where === 'cage') return myself()?.j ?? null;
+  if (card.where === 'riddle') return myself()?.rq ?? null;
+  if (card.where === 'shop') return myself()?.bn === 1 ? { k: 'shop' } : null;
   return party.view?.st.find(x => x.id === card.where)?.q ?? null;
 }
 function renderCard(){
   if (!card) return;
   const { where } = card, info = station(where), s = info && party.view?.st.find(x => x.id === where), t = taskOf();
-  if (info && !s || where === 'cage' && !t){ closeCard(); return; }
+  if (info && !s || !info && !t){ closeCard(); return; }
   if (s && card.step !== s.d){
     if (card.step !== undefined && !card.mine) toast('Товарищ ответил раньше');
     Object.assign(card, { step: s.d, hint: '', wrong: null, mine: false, text: '', sample: null, show: false }); busy = false;
   }
-  $('card').style.setProperty('--c', info?.color ?? (where === 'magic' ? '#b07cf0' : '#4fe0d0'));
+  $('card').style.setProperty('--c', info?.color ?? { magic: '#b07cf0', riddle: '#ff6ad5', shop: '#ff5d73' }[where] ?? '#4fe0d0');
   html('cardTitle', info ? `${iconSvg(info.icon, 26)}<b>${info.title}</b><span>${Array.from({ length: s.n }, (_, i) => `<i class="${i < s.d ? 'on' : ''}"></i>`).join('')}</span>`
+    : where === 'riddle' ? `${iconSvg('scroll', 26)}<b>Трудная страница</b>` : where === 'shop' ? `${iconSvg('heart', 26)}<b>Лавка зелий</b>`
     : where === 'magic' ? `${iconSvg('shield', 26)}<b>Магия: зарядов ${myself()?.c ?? 0}</b>` : `${iconSvg('book', 26)}<b>Вы в книге</b><em id="cageT"></em>`);
   const got = s?.got.length ? `<p class="got">Уже в книге: ${s.got.map(w => `<em>${esc(w)}</em>`).join('')}</p>` : '';
   if (!t){ html('cardBody', `<p class="ask done">${iconSvg('check', 40)} Печать снята!</p>${got}`); setTimeout(() => { if (card?.where === where) closeCard(); }, 1400); return; }
+  if (t.k === 'shop'){
+    const me = myself(), full = [me.h >= RULES.maxHearts, me.c >= RULES.charges];
+    html('cardBody', `<p class="ask small">Попросите по-английски, потом нажмите сами</p><div class="potions">
+      <button data-drink="heart" ${full[0] ? 'disabled' : ''}>${iconSvg('heart', 44)}<b>+1 сердце</b><q>May I have a healing potion, please?</q><small>${full[0] ? 'Сердца уже полны' : `Сейчас ${me.h} из ${RULES.maxHearts}`}</small></button>
+      <button data-drink="mana" ${full[1] ? 'disabled' : ''}>${iconSvg('gem', 44)}<b>+1 заряд магии</b><q>A mana potion, please.</q><small>${full[1] ? 'Заряды уже полны' : `Сейчас ${me.c} из ${RULES.charges}`}</small></button></div>
+      <p class="hint">${full[0] && full[1] ? 'Всё полно. Право на зелье останется за вами: вернитесь позже.' : 'Одно зелье за партию.'}</p>`); return;
+  }
+  if (t.k === 'order'){
+    card.pickd ??= [];
+    html('cardBody', `<p class="ask small">${esc(t.p)}</p><p class="line">${card.pickd.map((i, n) => `<button data-off="${n}">${esc(t.o[i])}</button>`).join('') || '&nbsp;'}</p>
+      <div class="opts words">${t.o.map((o, i) => `<button data-word="${i}" ${busy || card.pickd.includes(i) ? 'disabled' : ''}><kbd>${i + 1}</kbd>${esc(o)}</button>`).join('')}</div>
+      <div class="send"><button class="main" id="sendOrder" ${busy || card.pickd.length < t.o.length ? 'disabled' : ''}>${busy ? 'Проверяем…' : 'Готово'}</button></div><p class="hint" role="status">${esc(card.hint)}</p>`); return;
+  }
   if (t.k === 'pick') html('cardBody', `<p class="ask">${esc(t.p).replace(/_{2,}/g, '<u>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</u>')}</p>${got}
       <div class="opts">${t.o.map((o, i) => `<button data-i="${i}" ${busy ? 'disabled' : ''} class="${card.wrong === i ? 'no' : ''}"><kbd>${i + 1}</kbd>${esc(o)}</button>`).join('')}</div>
       <p class="hint" role="status">${busy ? 'Проверяем…' : esc(card.hint)}</p>`);
@@ -156,6 +174,9 @@ function typeKey(k){
   if (k === 'back') card.text = card.text.slice(0, -1); else if (card.text.length < 20) card.text += k;
   if (card.show){ card.show = false; card.hint = ''; renderCard(); } else renderWord();   // образец прячется, как только продолжили писать
 }
+function pickWord(i){ const t = taskOf(); if (t?.k !== 'order' || busy || !(i in t.o) || card.pickd.includes(i)) return; card.pickd.push(i); card.hint = ''; renderCard(); }
+function dropWord(n = card.pickd.length - 1){ if (busy || !card.pickd?.length) return; card.pickd.splice(n, 1); renderCard(); }
+function sendOrder(){ const t = taskOf(); if (t?.k !== 'order' || busy || card.pickd.length < t.o.length) return; busy = true; const text = card.pickd.map(i => t.o[i]).join(' '); renderCard(); answer('riddle', 0, text); }
 function sendWord(){ if (!card || busy || !card.text.trim()) return; busy = true; const text = card.text; renderCard(); answer(card.where, card.step ?? 0, text); }
 function choose(i){
   const t = taskOf(); if (t?.k !== 'pick' || busy || !(i in t.o)) return;
@@ -166,9 +187,10 @@ function onResult(r){
   if (r.res === 'ok'){
     card.mine = true; card.wrong = null; card.hint = ''; play('ok');
     const line = (card.line ?? '').split(/[.!?]\s+/).pop(); speak(/_{2,}/.test(line) && !/[а-яё]/i.test(line) ? line.replace(/_{2,}/, r.word) : r.word);
+    if (card.where === 'riddle'){ closeCard(); return; }
     if (card.where === 'magic'){ closeCard(); toast(r.word === 'shield' ? 'Щит готов: применяйте на бегу' : 'Мороз готов: примените и бросайте книгу', 2.5); return; }
   } else if (r.res === 'wrong'){
-    card.wrong = r.value; card.sample = r.sample ?? null; play('wrong');
+    card.wrong = r.value; card.sample = r.sample ?? null; card.pickd = card.pickd && []; play('wrong');
     card.hint = (r.hint ? 'Подсказка: ' + r.hint : 'Попробуйте ещё раз.') + (r.len ? ` Букв: ${r.len}.` : '');
   } else if (r.res === 'lost') card.hint = 'Нет связи с ведущим. Попробуйте ещё раз.';
   else if (r.res === 'no') card.hint = card.where === 'magic' ? 'Магию готовят в зале или у книги.' : 'Подойдите к книге ближе.';
@@ -181,18 +203,23 @@ function renderHud(){
   const slot = mySlot(), me = myself(), play = v.ph === 'play', left = v.st.filter(s => s.d < s.n).length;
   $('hud2').classList.toggle('on', play); $('panelBtn').style.display = play && party.role === 'host' ? 'inline-block' : 'none';
   html('seals', v.st.map(s => { const i = station(s.id), done = s.d >= s.n; return `<li style="--c:${i.color}" class="${done ? 'done' : ''}" title="${i.title}">${iconSvg(done ? 'check' : i.icon, 22)}<span>${Array.from({ length: s.n }, (_, k) => `<i class="${k < s.d ? 'on' : ''}"></i>`).join('')}</span></li>`; }).join(''));
+  html('hearts', play && me ? Array.from({ length: RULES.maxHearts }, (_, i) => `<i class="${i < me.h ? 'on' : ''}">${iconSvg('heart', 18)}</i>`).join('') : '');
+  const team = v.pl.filter(p => !p.b).length ? v.pl.filter(p => !p.b) : v.pl, out = team.filter(p => p.o).length;
+  $('outs').textContent = play && !left ? `Вышли ${out}/${team.length}` : '';
   let b = '';
-  if (party.role === 'client' && slot !== null && v.ph === 'lobby') b = `Вы — <b style="color:${heroOf(slot).color}">${heroOf(slot).name}</b>. Пока ждём ведущего, попробуйте управление. <button id="unseat">Уступить место</button>`;
+  if (party.role === 'client' && slot !== null && v.ph === 'lobby') b = `Вы — <b style="color:${heroOf(slot).color}">${heroOf(slot).name}</b>. Пока ждём ведущего, попробуйте управление.<br><button id="wear">Сменить образ: ${ACCESSORIES[me?.ac ?? 0]}</button> <button id="unseat">Уступить место</button>`;
   else if (play && party.role !== 'host' && me?.j) b = 'Книга выбросит вас сама, но слово или товарищ помогут быстрее.';
-  else if (play && party.role !== 'host' && !left) b = '<b>Все три слова в книге. Бегите к парадной двери в зале!</b>';
+  else if (play && party.role !== 'host' && me?.o) b = `<b>Вы на свободе!</b> Вас не видно, но карту видно вам: подсказывайте голосом. Вышли ${out} из ${team.length}.`;
+  else if (play && party.role !== 'host' && !left) b = '<b>Печати сняты! Выйти должны все: бегите к парадной двери в зале.</b>';
+  else if (play && party.role !== 'host' && me?.bn === 1) b = 'Вы заслужили зелье! Попросите его в лавке, в зале.';
   if (card) b = '';
-  if ($('banner').dataset.t !== b){ $('banner').dataset.t = b; $('banner').innerHTML = b; $('banner').classList.toggle('on', !!b); const u = $('unseat'); if (u) u.onclick = leaveSeat; }
+  if ($('banner').dataset.t !== b){ $('banner').dataset.t = b; $('banner').innerHTML = b; $('banner').classList.toggle('on', !!b); const u = $('unseat'); if (u) u.onclick = leaveSeat; const w = $('wear'); if (w) w.onclick = () => { const n = ((myself()?.ac ?? 0) + 1) % ACCESSORIES.length; store.set('la-wear', n); wear(n); }; }
 }
 // Бросок и магия: перезарядка, заряды, готовое заклинание
 const kitShown = {};
 function kit(key, value, apply){ if (kitShown[key] !== value){ kitShown[key] = value; apply(value); } }
 function updateKit(){
-  const me = myself(), on = party.view?.ph === 'play' && !!me && !me.j, wait = Math.max(0, (player.reloadAt - performance.now()) / 1000 / RULES.reload);
+  const me = myself(), on = party.view?.ph === 'play' && !!me && !me.j && !me.o, wait = Math.max(0, (player.reloadAt - performance.now()) / 1000 / RULES.reload);
   kit('on', on, v => document.body.classList.toggle('kit', v));
   kit('reload', wait.toFixed(2), v => { $('bAttack').style.setProperty('--cd', v); $('kitThrow').style.setProperty('--cd', v); });
   const ready = me?.m, text = ready === 'armed' ? 'Мороз в книге' : ready === 'shield' ? 'Включить щит' : ready === 'freeze' ? 'Зарядить мороз' : 'Магия', state = `${text}|${me?.c}|${ready || isSafe(game.level, player.pos.x, player.pos.z)}`;
@@ -219,23 +246,23 @@ export function updatePartyUI(){
 }
 function renderResult(){
   const v = party.view, r = v?.res; if (!r) return;
-  const won = r.winner === 'students', keeper = party.role === 'host';
-  $('resTitle').textContent = r.winner === 'stopped' ? 'Партия остановлена' : won ? (keeper ? 'Ученики сбежали!' : 'Вы сбежали!') : keeper ? 'Полночь. Победа Хранителя!' : 'Часы пробили полночь';
-  $('resText').textContent = won ? `До последнего удара часов оставалось ${mmss(r.left)}. Дверь открывает ${heroOf(v.esc).name}.` : `Возвращено слов: ${r.solved} из ${v.st.length}.`;
+  const won = r.winner === 'students', part = r.winner === 'partial', keeper = party.role === 'host', mine = v.pl.find(p => p.id === party.me);
+  $('resTitle').textContent = r.winner === 'stopped' ? 'Партия остановлена' : won ? (keeper ? 'Ученики сбежали!' : r.of > 1 ? 'Вся команда на свободе!' : 'Вы сбежали!') : part ? `Вышли ${r.out} из ${r.of}` : keeper ? 'Полночь. Победа Хранителя!' : 'Часы пробили полночь';
+  $('resText').textContent = won ? `До последнего удара часов оставалось ${mmss(r.left)}. ` : part ? `${!keeper && mine ? (mine.o ? 'Вы успели! ' : 'Вас ждёт последний шанс у доски. ') : ''}Печатей снято: ${r.solved} из ${v.st.length}.` : `Возвращено слов: ${r.solved} из ${v.st.length}.`;
   html('resWords', v.st.filter(s => s.got.length).map(s => `<li style="--c:${station(s.id).color}">${iconSvg(station(s.id).icon, 22)} ${s.got.map(esc).join(' · ')}</li>`).join(''));
   const deeds = p => [p.words && `слов ${p.words}`, p.acts && `действий ${p.acts}`, p.rescues && `спасений ${p.rescues}`, p.hits && `попаданий ${p.hits}`].filter(Boolean).join(' · ') || 'держал оборону';
   html('resTeam', v.pl.map(p => `<li style="--c:${heroOf(p.s).color}"><i></i><b>${heroOf(p.s).name}</b><small>${deeds(p)}</small></li>`).join(''));
-  const word = v.st.find(q => q.got.length)?.got[0] ?? 'key', stuck = won ? v.book : v.pl.map(p => p.s);   // при поражении шанс есть у каждого
+  const word = v.st.find(q => q.got.length)?.got[0] ?? 'key', stuck = v.pl.filter(p => !p.o && !p.b).map(p => p.s);   // реванш — каждому, кто не вышел
   $('resBoss').hidden = !keeper || r.winner === 'stopped' || !stuck.length;
-  html('resBoss', `<b>BOSS LEVEL</b><p>${won ? 'Остались в книге' : 'Последний шанс'}: ${stuck.map(q => heroOf(q).name).join(', ')}. Спросите устно, кто хочет сыграть за приз.</p><ul><li>Easy: What is this? — A ${esc(word)}.</li><li>Medium: Spell the word for this. — ${esc([...word.toUpperCase()].join('-'))}.</li><li>Hard: How did you help your team?</li></ul>`);
+  html('resBoss', `<b>BOSS LEVEL</b><p>Последний шанс: ${stuck.map(q => heroOf(q).name).join(', ')}. Спросите устно, кто хочет сыграть за приз.</p><ul><li>Easy: What is this? — A ${esc(word)}.</li><li>Medium: Spell the word for this. — ${esc([...word.toUpperCase()].join('-'))}.</li><li>Hard: How did you help your team?</li></ul>`);
   $('resHost').hidden = !keeper; $('resSolo').hidden = party.role !== 'solo'; $('resWait').hidden = party.role !== 'client';
-  $('result').classList.toggle('won', won);
+  $('result').classList.toggle('won', won || part);
 }
 
 function onView({ view: v, was }){
   if (was?.ph !== v.ph){
     if (v.ph === 'play'){ closeCard(); wasSolved = {}; if (party.role !== 'client' || mySlot() !== null) show(null); }
-    if (v.ph === 'end'){ closeCard(); emit('cmd:clear-toast'); if (party.role !== 'client' || mySlot() !== null){ renderResult(); show('result'); play(v.res.winner === 'students' ? 'win' : 'lose'); } }
+    if (v.ph === 'end'){ closeCard(); emit('cmd:clear-toast'); if (party.role !== 'client' || mySlot() !== null){ renderResult(); show('result'); play(['students', 'partial'].includes(v.res.winner) ? 'win' : 'lose'); } }
     if (v.ph === 'lobby' && was){ if (party.role === 'host') show('lobby'); else if (party.role === 'client') show(mySlot() === null ? 'seat' : null); }
   }
   const now = v.pl.find(p => p.id === party.me)?.j, before = was?.pl.find(p => p.id === party.me)?.j;
@@ -248,13 +275,17 @@ function onEvent(m){
   if (!playing) return;
   if (m.e === 'start'){ play('start'); toast(party.role === 'host' ? 'Часы пошли. Удачной охоты!' : 'Часы пошли! Верните три слова в книги.', 3); }
   else if (m.e === 'caught'){ if (mine){ play('caught'); emit('vibrate', { pattern: [60, 40, 60] }); } toast(mine ? 'Вас поймали! Напишите слово, чтобы выбраться.' : party.role === 'host' ? `${who} в книге!` : `${who} в клетке. TEAM UP!`, 2.5); }
+  else if (m.e === 'hurt'){ if (mine){ play('caught'); emit('vibrate', { pattern: 80 }); toast(`Минус сердце! Осталось ${m.h}. 5 секунд защиты.`, 2.5); } else if (party.role === 'host') toast(`${who} теряет сердце`); }
+  else if (m.e === 'out'){ play('solved'); toast(mine ? 'Вы вышли! Помогайте голосом.' : `${who} на свободе!`, 2.5); }
+  else if (m.e === 'boon'){ if (mine){ play('allsolved'); toast('Право на зелье! Лавка — в зале.', 3); } else toast(`${who}: ${m.how === 'secret' ? 'золотая закладка' : 'трудная страница'}!`); }
+  else if (m.e === 'drink'){ if (mine) play('shield'); toast(mine ? (m.k === 'heart' ? 'Сердце вернулось' : 'Заряд магии вернулся') : `${who} пьёт зелье`); }
   else if (m.e === 'free'){ play('join'); if (mine) emit('cmd:clear-toast'); toast(mine ? { word: 'Верное слово! 5 секунд защиты.', friend: `${heroOf(m.by).name} вас спасает! 5 секунд защиты.`, time: 'Апчхи! Книга вас выбросила. 5 секунд защиты.' }[m.how] : m.how === 'friend' ? `${heroOf(m.by).name} спасает: ${who} на свободе` : `${who} на свободе`, 2.5); }
   else if (m.e === 'whoosh') play('throw');
   else if (m.e === 'hit'){ play(m.im ? 'door' : m.ice ? 'freeze' : 'shush'); if (m.im) toast(mine ? 'Хранитель пока неуязвим' : ''); else toast(m.ice ? `${who}: заморозка!` : `${who} попадает книгой. «Тс-с!»`); }
   else if (m.e === 'cast') { if (m.spell === 'shield') play('shield'); if (!mine) toast(`${who}: MAGIC ACTIVE`); else if (m.spell === 'freeze') toast('Мороз в книге. Бросайте!'); }
   else if (m.e === 'step' && !mine) toast(`${who}: слово написано`);
   else if (m.e === 'solved'){ play('solved'); toast(`${station(m.id).title}: печать снята!`, 2.5); }
-  else if (m.e === 'allsolved'){ play('allsolved'); toast(party.role === 'host' ? 'Все печати сняты: ученики бегут к выходу!' : 'Дверь открыта! Скорее к выходу!', 4); }
+  else if (m.e === 'allsolved'){ play('allsolved'); toast(party.role === 'host' ? 'Все печати сняты: ученики бегут к выходу!' : 'Дверь открыта! Выйти должны все!', 4); }
   else if (m.e === 'join' && party.role === 'host') play('join');
 }
 
@@ -266,12 +297,15 @@ export function initPartyUI(sandbox){
     if (game.mode !== 'party' || party.role === 'host') return;
     if (point.type === 'book'){ if (!point.solved) openCard(point.id); }
     else if (point.type === 'cage'){ if (myself()?.j) openCard('cage'); else rescue(); }
+    else if (point.type === 'secret') takeSecret();
+    else if (point.type === 'riddle' || point.type === 'shop') openCard(point.type);
     else if (point.open) tryExit();
     else toast('Не хватает: ' + party.view.st.filter(s => s.d < s.n).map(s => station(s.id).title).join(', '), 2.5);
   });
   on('key', ({ code }) => {
     if (!card) return;
     if (code === 'Escape') closeCard();
+    else if (taskOf()?.k === 'order'){ if (/^(Digit|Numpad)[1-9]$/.test(code)) pickWord(+code.slice(-1) - 1); else if (code === 'Backspace') dropWord(); else if (/Enter$/.test(code)) sendOrder(); }
     else if (/^(Digit|Numpad)[1-4]$/.test(code)) choose(+code.slice(-1) - 1);
     else if (/^Key[A-Z]$/.test(code)) typeKey(code[3].toLowerCase());   // по месту клавиши: русская раскладка не мешает
     else if (code === 'Backspace') typeKey('back'); else if (code === 'Space') typeKey(' '); else if (code === 'Minus') typeKey('-'); else if (code === 'Quote') typeKey("'");
@@ -279,12 +313,14 @@ export function initPartyUI(sandbox){
   });
   $('cardBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.i) choose(+b.dataset.i); else if (b.id === 'sendWord') sendWord(); else if (b.id === 'askWord'){ card.show = true; renderCard(); }
+    if (b.dataset.word) pickWord(+b.dataset.word); else if (b.dataset.off) dropWord(+b.dataset.off); else if (b.id === 'sendOrder') sendOrder();
+    else if (b.dataset.drink){ drink(b.dataset.drink); closeCard(); }
+    else if (b.dataset.i) choose(+b.dataset.i); else if (b.id === 'sendWord') sendWord(); else if (b.id === 'askWord'){ card.show = true; renderCard(); }
   });
   $('cardBody').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (k){ e.preventDefault(); typeKey(k.dataset.k); } });
   on('throw', shot => { if (game.mode !== 'party' || party.role === 'host') return; if (throwBook(shot) === 'book') toast('Рядом с книгой бросать нельзя'); });
   on('magic', () => {
-    const me = myself(); if (game.mode !== 'party' || !me || me.j || party.view.ph !== 'play') return;
+    const me = myself(); if (game.mode !== 'party' || !me || me.j || me.o || party.view.ph !== 'play') return;
     if (me.m === 'armed') toast('Мороз уже в книге. Бросайте!');
     else if (me.m) cast();
     else if (me.c <= 0) toast('Заряды магии закончились');
@@ -295,7 +331,9 @@ export function initPartyUI(sandbox){
   $('codeForm').onsubmit = e => { e.preventDefault(); const c = cleanCode($('codeInput').value); if (c.length === 4) go('#join-' + c); else toast('В коде четыре знака, например K7RM'); };
   $('codeInput').oninput = e => { e.target.value = cleanCode(e.target.value); };
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
-  $('lobby').addEventListener('click', e => { const o = e.target.closest('[data-opt]'), k = e.target.closest('[data-kick]'); if (o) setOption(o.dataset.opt, JSON.parse(o.dataset.val)); if (k) command.kick(k.dataset.kick); });
+  $('lobby').addEventListener('click', e => { const o = e.target.closest('[data-opt]'), k = e.target.closest('[data-kick]'); if (o) setOption(o.dataset.opt, JSON.parse(o.dataset.val)); if (k) command.kick(k.dataset.kick);
+    const l = e.target.closest('[data-lay]'); if (l){ const now = [...party.match.options.layout]; if (l.dataset.lay === 'mix') now.forEach((_, i) => { now[i] = Math.random() < 0.5 ? 'A' : 'B'; }); else now[l.dataset.lay] = now[l.dataset.lay] === 'A' ? 'B' : 'A'; setOption('layout', now.join('')); }
+  });
   $('panel').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ setOption(o.dataset.opt, JSON.parse(o.dataset.val)); renderPanel(); } });
   $('startBtn').onclick = () => { if (command.start()) emit('cmd:lock'); };
   $('newCode').onclick = () => { store.set('la-code', newCode()); route(); };
@@ -307,6 +345,13 @@ export function initPartyUI(sandbox){
   $('soloStart').onclick = $('soloAgain').onclick = () => { if (party.view?.ph === 'end') command.again(); if (command.start()) emit('cmd:lock'); };
   const mute = $('hMute'), paint = () => { mute.textContent = isMuted() ? '🔇' : '🔊'; mute.setAttribute('aria-label', isMuted() ? 'Включить звук' : 'Выключить звук'); };
   mute.onclick = () => { setMuted(!isMuted()); paint(); }; paint();
+  // личные настройки
+  Object.assign(prefs, store.get('la-prefs', {}));
+  const drawSet = () => { document.body.classList.toggle('lefty', prefs.lefty); html('setOpts', seg('look', 'Камера', [[0.6, 'медленно'], [1, 'обычно'], [1.6, 'быстро']], prefs.look) + seg('lefty', 'Кнопки', [[false, 'справа'], [true, 'слева']], prefs.lefty)); };
+  let back = null; drawSet();
+  $('hSet').onclick = () => { if (shown('settings')) return; back = document.querySelector('.screen.on')?.id ?? null; closeCard(); show('settings'); };
+  $('setClose').onclick = () => { show(back); renderSeat(); };
+  $('setOpts').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ prefs[o.dataset.opt] = JSON.parse(o.dataset.val); store.set('la-prefs', prefs); drawSet(); } });
   document.querySelectorAll('[data-icon]').forEach(e => { e.innerHTML = iconSvg(e.dataset.icon, 30); });
   addEventListener('hashchange', route);
   addEventListener('beforeunload', e => { if (party.role === 'host' && party.view?.ph === 'play') e.preventDefault(); });

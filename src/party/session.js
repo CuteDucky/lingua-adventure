@@ -15,7 +15,7 @@ import { loadSets } from './content.js';
 // Партия на этом устройстве. role: 'host' — ведущий, 'client' — телефон ученика, 'solo' — одно устройство.
 export const party = { role: null, view: null, me: null, link: null, match: null, code: null, joinUrl: null, full: false, old: false, replaced: false, online: 0, buses: 0 };
 // Флаги в снимке: игрок — защита, отошёл, читает, в клетке, мороз наготове; преследователь — замедлен, заморожен, неуязвим
-const FLAG = { shield: 1, away: 2, reading: 4, caged: 8, armed: 16 }, FX = { slow: 1, freeze: 2, immune: 4 };
+const FLAG = { shield: 1, away: 2, reading: 4, caged: 8, armed: 16, out: 32 }, FX = { slow: 1, freeze: 2, immune: 4 };
 const DELAY = 130, SEND = 66;   // мс: сглаживание чужих движений и частота отправки
 let stop = [], warp = -1, nonce = 0, waiting = null, hold = {}, lastSend = 0, lastPos = '', dirty = true;
 
@@ -27,13 +27,16 @@ export const heroOf = slot => HEROES[slot] ?? { name: '?', color: '#ffffff' };
 // ---------- общее: показать состояние партии на карте
 function applyView(v){
   const was = party.view; party.view = v;
+  if (v.lay && v.lay !== game.level.layout){ useLevel(buildMansion(v.lay)); warp = -1; }   // ведущий переставил мебель
   const solved = v.st.length > 0 && v.st.every(s => s.d >= s.n), play = v.ph === 'play';
-  const me = v.pl.find(p => p.id === party.me), held = v.pl.filter(p => p.j);
+  const me = v.pl.find(p => p.id === party.me), active = play && !!me && !me.j && !me.o, held = v.pl.filter(p => p.j);
   for (const q of game.level.points){
-    if (q.type === 'cage'){ const free = !!me && !me.j; Object.assign(q, { off: !play || !me || (free && !held.length), hold: free ? 2 : 0, label: free ? 'Спасти' : 'Написать слово', beacon: play && free && held.length > 0 }); continue; }
-    if (q.type === 'exit') Object.assign(q, { open: solved, beacon: solved && play, label: solved ? 'Открыть выход' : 'Выход закрыт' });
+    if (q.type === 'cage'){ const free = !!me && !me.j; Object.assign(q, { off: !play || !me || me.o === 1 || (free && !held.length), hold: free ? 2 : 0, label: free ? 'Спасти' : 'Написать слово', beacon: play && free && held.length > 0 }); continue; }
+    if (q.type === 'secret' || q.type === 'riddle'){ q.off = !active || me.bn > 0; q.show = play && !(me?.bn > 0); continue; }
+    if (q.type === 'shop'){ q.off = !active || me.bn !== 1; q.beacon = !q.off; continue; }
+    if (q.type === 'exit') Object.assign(q, { open: solved, beacon: solved && play && !me?.o, label: solved ? 'Выйти' : 'Выход закрыт' });
     else { const s = v.st.find(x => x.id === q.id); q.solved = !!s && s.d >= s.n; q.beacon = play && !q.solved; q.label = q.solved ? 'Книга готова' : 'Книга'; }
-    q.off = !play || !!me?.j;
+    q.off = !play || !!me?.j || !!me?.o;
   }
   if (!was || was.rd !== v.rd) for (const d of game.level.doors) applyDoor(d, 'closed', 0);
   emit('party:view', { view: v, was });
@@ -43,7 +46,8 @@ function setClock(left){ party.left = left; game.level.clock = left / 60; }
 function track(id, look, x, y, z, f, flags = 0){
   let a = actors.get(id);
   if (!a || a.kind !== look.kind || a.color !== look.color) actors.set(id, a = { ...look, pos: { x, y, z }, f, trail: [] });
-  if (look.kind === 'student'){ a.shield = !!(flags & FLAG.shield); a.ghost = !!(flags & FLAG.away); } else { a.frozen = !!(flags & FX.freeze); a.immune = !!(flags & FX.immune); a.slow = !!(flags & FX.slow); }
+  a.acc = look.acc;
+  if (look.kind === 'student'){ a.shield = !!(flags & FLAG.shield); a.ghost = !!(flags & FLAG.away); a.reading = !!(flags & FLAG.reading); a.hidden = !!(flags & FLAG.out); } else { a.frozen = !!(flags & FX.freeze); a.immune = !!(flags & FX.immune); a.slow = !!(flags & FX.slow); }
   const last = a.trail[a.trail.length - 1], now = performance.now();
   if (last && Math.hypot(last.x - x, last.z - z) > 4) a.trail = [];   // перенос в зал — без проезда через стены
   a.trail.push({ t: now, x, y, z, f }); if (a.trail.length > 12) a.trail.shift();
@@ -60,7 +64,8 @@ export function stepActors(){
   }
 }
 const KEEPER = { kind: 'keeper', color: '#3b2456', name: 'Хранитель' }, GHOST = { kind: 'patrol', color: '#cfe6ff', name: '' };
-const look = slot => ({ kind: 'student', ...heroOf(slot) });
+const look = slot => { const p = party.view?.pl.find(q => q.s === slot); return { kind: 'student', slot, acc: p?.ac ?? 0, name: heroOf(slot).name, color: heroOf(slot).color }; };
+const myLook = () => ({ ...look(mySlot() ?? 0), hidden: !!myself()?.o });
 const dropActors = keep => { for (const id of actors.keys()) if (!keep.has(id)) actors.delete(id); };
 
 const doorsText = () => game.level.doors.map(d => d.state === 'broken' ? 'x' : d.state === 'closed' ? 'c' : d.target > 0 ? '+' : '-').join('');
@@ -68,7 +73,7 @@ function applyDoors(text){
   const now = performance.now();
   game.level.doors.forEach((d, i) => { if ((hold[i] ?? 0) < now && text[i]) applyDoor(d, { c: 'closed', x: 'broken' }[text[i]] ?? 'open', text[i] === '-' ? -1 : 1); });
 }
-const flagsOf = (M, p) => (M.isProtected(p) ? 1 : 0) | (p.away ? 2 : 0) | (p.busy ? 4 : 0) | (p.cage ? 8 : 0) | (p.armed ? 16 : 0);
+const flagsOf = (M, p) => (M.isProtected(p) ? 1 : 0) | (p.away ? 2 : 0) | (p.busy ? 4 : 0) | (p.cage ? 8 : 0) | (p.armed ? 16 : 0) | (p.out ? 32 : 0);
 const fxOf = (M, c) => (FX[M.fxOf(c)] ?? 0) | (M.isImmune(c) ? FX.immune : 0);
 // Летящая книга на экране. Попадания считает ведущий, здесь только картинка.
 function showBook(o, v, ice){ spawnBody(o, v, ice ? [0.17, 0.06, 0.2] : [0.15, 0.05, 0.19], ice ? 'ice' : 'tome', 1.8, RULES.throwG); emit('party:event', { e: 'whoosh' }); }
@@ -91,13 +96,18 @@ export function leave(){
 export async function host({ solo = false, code, siteUrl }){
   const sets = await loadSets();
   enter(solo ? 'solo' : 'host');
-  const M = party.match = createMatch({ level: game.level, sets, onEvent: (e, d) => { dirty = true; tell(e, d); } });
+  const M = party.match = createMatch({ sets, onEvent: (e, d) => { dirty = true; tell(e, d); } });
+  useLevel(M.level);
   const bots = createBots(M);
   M.setDoor = (id, pos) => { const d = game.level.doors[id]; applyDoor(d, 'open', (d.orient === 'v' ? pos.x < d.line : pos.z > d.line) ? 1 : -1); };
   if (!solo) teleport(game.level.keeperSpawn);
 
   const tell = (e, d) => {
-    if (['start', 'allsolved', 'lobby'].includes(e)) event(e);
+    if (e === 'level'){ useLevel(d.level); if (!solo) teleport(d.level.keeperSpawn); warp = -1; }
+    else if (['start', 'allsolved', 'lobby'].includes(e)) event(e);
+    else if (e === 'out' || e === 'boon') event(e, { s: d.player.slot, how: d.how });
+    else if (e === 'drink') event(e, { s: d.player.slot, k: d.kind });
+    else if (e === 'hurt') event(e, { s: d.player.slot, h: d.player.hp });
     else if (e === 'end') event(e, { winner: d.winner });
     else if (e === 'caught') event(e, { s: d.player.slot, by: d.by.kind });
     else if (e === 'free') event(e, { s: d.player.slot, how: d.how, by: d.by?.slot });
@@ -117,6 +127,7 @@ export async function host({ solo = false, code, siteUrl }){
       onreplaced: () => { party.replaced = true; emit('party:link', {}); },
     });
   }
+  const setAcc = party.setAcc = (id, n) => { const p = M.players.get(id); if (p && Number.isInteger(n)){ p.acc = Math.abs(n) % 3; dirty = true; } };
   const num = v => typeof v === 'number' && Number.isFinite(v);
   function receive(id, m){
     if (m.t === 'hi'){
@@ -132,6 +143,9 @@ export async function host({ solo = false, code, siteUrl }){
     } else if (m.t === 'ans'){ const r = M.answer(id, m.n, m.s, m.k, m.o); if (r) party.link.to(id, { t: 'res', ...r }); }
     else if (m.t === 'exit') M.exit(id);
     else if (m.t === 'free') M.rescue(id, m.s);
+    else if (m.t === 'secret') M.secret(id);
+    else if (m.t === 'drink') M.drink(id, m.k);
+    else if (m.t === 'acc') setAcc(id, m.n);
     else if (m.t === 'cast'){ if (M.cast(id)) dirty = true; }
     else if (m.t === 'throw' && [m.o, m.d].every(a => Array.isArray(a) && a.length === 3 && a.every(num))){ if (M.throwBook(id, m.o, m.d)) dirty = true; }
     else if (m.t === 'door' && M.players.has(id) && game.level.doors[m.d]) applyDoor(game.level.doors[m.d], m.s === 'x' ? 'broken' : m.s === 'c' ? 'closed' : 'open', m.s === '-' ? -1 : 1);
@@ -149,7 +163,7 @@ export async function host({ solo = false, code, siteUrl }){
       const fx = keeper && M.phase === 'play' ? fxOf(M, self) : 0;
       player.speedK = keeper ? M.options.keeperSpeed * M.speedOf(self) : 1.4; player.noDash = !!(fx & 3); if (fx & 3) player.dashT = 0; party.fx = fx;
       if (placed !== M.round && M.phase === 'play'){ placed = M.round; clearBodies(); teleport(game.level.keeperSpawn); }
-    } else { player.look = look(0); player.shield = me && M.isProtected(me); }
+    } else { player.look = myLook(); player.shield = me && M.isProtected(me); }
 
     const keep = new Set();
     for (const p of M.players.values()) if (p.id !== party.me){ const id = 'p' + p.slot; keep.add(id); track(id, look(p.slot), p.pos.x, p.pos.y, p.pos.z, p.f, flagsOf(M, p)); }
@@ -210,7 +224,7 @@ export function join(code){
     setClock(m.l); applyDoors(m.d);
     const mine = mySlot(), keep = new Set();
     for (const [slot, x, y, z, f, flags, w] of m.p){
-      if (slot === mine){ player.look = look(slot); player.shield = !!(flags & 1); if (w !== warp){ warp = w; teleport({ x, y, z, yaw: f }); } continue; }
+      if (slot === mine){ player.look = myLook(); player.shield = !!(flags & 1); if (w !== warp){ warp = w; teleport({ x, y, z, yaw: f }); } continue; }
       keep.add('p' + slot); track('p' + slot, look(slot), x, y, z, f, flags);
     }
     if (m.k){ keep.add('k'); track('k', KEEPER, ...m.k); }
@@ -238,6 +252,9 @@ export function answer(station, step, option){
   if (party.match){ emit('party:result', party.match.answer(party.me, n, station, step, option) ?? { res: 'no' }); return; }
   waiting = { n, at: performance.now(), tries: 0, m: { t: 'ans', n, s: station, k: step, o: option } }; party.link.send(waiting.m);
 }
+export const takeSecret = () => { if (party.match) party.match.secret(party.me); else party.link.send({ t: 'secret' }); };
+export const drink = kind => { if (party.match) party.match.drink(party.me, kind); else party.link.send({ t: 'drink', k: kind }); };
+export const wear = n => { if (party.match) party.setAcc(party.me, n); else party.link.send({ t: 'acc', n }); };
 export const rescue = () => party.match ? party.match.rescue(party.me) : party.link.send({ t: 'free' });
 export function cast(){ if (party.match) party.match.cast(party.me); else party.link.send({ t: 'cast' }); dirty = true; }
 // Пальцем целиться труднее, чем мышью: если цель почти под прицелом, книга летит точно в неё
@@ -253,7 +270,7 @@ function assist(from, dir){
 // Бросок: книга появляется сразу, ведущий получает то же самое и решает, попала ли она
 export function throwBook({ from, dir }){
   const me = myself(), now = performance.now();
-  if (!me || me.j || party.view.ph !== 'play' || now < player.reloadAt) return false;
+  if (!me || me.j || me.o || party.view.ph !== 'play' || now < player.reloadAt) return false;
   if (game.level.safe.circles.some(q => Math.hypot(player.pos.x - q.x, player.pos.z - q.z) < q.r)) return 'book';
   if (document.body.classList.contains('touch')) dir = assist(from, dir);
   const o = [r2(from.x), r2(from.y), r2(from.z)], d = [dir.x, dir.y, dir.z].map(v => Math.round(v * 1000) / 1000), ice = me.m === 'armed';

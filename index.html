@@ -17,6 +17,7 @@
   <button class="hb" id="hNew">🎲 Новый уровень</button>
   <button class="hb" id="hFs" aria-label="Во весь экран">⛶</button>
   <button class="hb" id="hMute">🔊</button>
+  <button class="hb" id="hSet" aria-label="Настройки">⚙</button>
   <button class="hb" id="panelBtn">Ведущий · Tab</button>
   <button class="hb" id="hHelp">?</button>
 </div>
@@ -46,11 +47,11 @@
   <div class="ph">Левая половина экрана — движение, правая — камера. Кнопки справа: прыжок, рывок и действие рядом с дверью или книгой.</div>
   <div class="pc goal"><kbd>ЛКМ</kbd> — бросить книгу в Хранителя · <kbd>Q</kbd> — магия · удерживайте <kbd>E</kbd> у клетки, чтобы спасти товарища</div>
   <div class="ph goal">«Бросить» замедлит Хранителя, «Магия» готовится в зале или у книг. У клетки удерживайте «Спасти».</div>
-  <div class="goal">Идите по цветным дорожкам к трём книгам: напишите предмет, выберите действие. В зале и у книг вас не поймают. Когда все печати сняты, хватит одного беглеца у парадной двери.</div>
+  <div class="goal">Идите по цветным дорожкам к трём книгам: напишите предмет, выберите действие. В зале и у книг вас не поймают. У каждого три сердца; без сердец попадёте в книгу. За золотую закладку или трудную страницу положено зелье из лавки. Когда печати сняты, выйти должны все.</div>
   <div class="close">Нажмите в любом месте, чтобы закрыть</div>
 </div>
 
-<div id="hud2" aria-live="off"><ul id="seals"></ul><div id="clock">6:00</div></div>
+<div id="hud2" aria-live="off"><ul id="seals"></ul><div id="hearts"></div><div id="clock">6:00</div><div id="outs"></div></div>
 <div id="banner"></div>
 <div id="kit"><span id="kitThrow"><kbd>ЛКМ</kbd> Бросить книгу</span><span id="kitMagic"></span></div>
 <div id="pages"><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -59,7 +60,7 @@
 <section id="home" class="screen">
   <div class="cover">
     <h1>Особняк живых слов</h1>
-    <p>Аркадный автомат затянул вас в особняк. Напишите пропавшие слова, снимите три печати и сбегите, пока часы не пробили полночь.</p>
+    <p>Аркадный автомат затянул вас в особняк. Напишите пропавшие слова, снимите три печати и выведите всю команду, пока часы не пробили полночь.</p>
     <p class="coin">INSERT COIN</p>
   </div>
   <div class="doors scroll">
@@ -85,6 +86,10 @@
 
 <section id="seat" class="screen">
   <div class="sheet small"><p class="code" id="seatCode"></p><p id="seatText"></p><button class="main" id="seatBtn" hidden></button><button class="link" data-go="#menu">Другой код</button></div>
+</section>
+
+<section id="settings" class="screen">
+  <div class="sheet small"><h2>Настройки</h2><div id="setOpts"></div><button class="main" id="setClose">Готово</button></div>
 </section>
 
 <section id="brief" class="screen">

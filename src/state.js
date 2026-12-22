@@ -8,6 +8,7 @@ export const player = {
   facing: 0, facingLock: 0, dashT: 0, dashCD: 0, dashDir: new V3(),
   anim: null, fireCD: 0, squash: 0, lean: 0, groundY: 0,
   hold: 0, reloadAt: 0, noDash: false,   // удержание «Спасти» (с), время следующего броска (performance.now)
+  reading: false,
   speedK: 1, look: { kind: 'student', color: '#3f7fe0' },   // speedK — множитель скорости
 };
 // Остальные участники на экране: id -> { pos, f, lean, kind, color, name, ghost, shield, reading }
@@ -20,3 +21,4 @@ export const input = {
   attack: false, attackHeld: false,
 };
 export const keys = new Set();
+export const prefs = { look: 1, lefty: false };   // личные настройки: чувствительность камеры, режим для левши

@@ -23,7 +23,7 @@ function nearestPoint(){
   let best = null, bd = Infinity;
   for (const q of game.level.points){
     const d = Math.hypot(player.pos.x - q.x, player.pos.z - q.z);
-    if (!q.off && d < q.r && d < bd){ bd = d; best = q; }
+    if (!q.off && d < q.r && d < bd && Math.abs(player.pos.y - (q.y ?? player.pos.y)) < 0.7){ bd = d; best = q; }
   }
   return best;
 }

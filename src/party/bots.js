@@ -7,10 +7,13 @@ export const PATROL = { walk: 2.4, chase: 4.4, sight: 9, lose: 2.5 };
 export const PUPIL = { speed: 5, read: 4, readMore: 4, type: 5, typeMore: 7, right: 0.75, aim: 0.85 };   // секунды на чтение и на ввод слова
 
 export function createBots(match, rnd = Math.random){
-  const { level } = match, nav = buildNav(level), wild = buildNav(level, (x, z) => isSafe(level, x, z));
-  const goals = Object.fromEntries(level.points.map(p => [p.id, fieldTo(nav, p.x, p.z)]));
-  const routes = level.patrolRoute.map(p => fieldTo(wild, p.x, p.z));
-  const patrols = [], minds = new Map();
+  const patrols = [], minds = new Map(); let level, nav, wild, goals, routes;
+  function learn(){   // карта сменилась: пересчитать пути
+    level = match.level; nav = buildNav(level); wild = buildNav(level, (x, z) => isSafe(level, x, z));
+    goals = Object.fromEntries(level.points.map(p => [p.id, fieldTo(nav, p.x, p.z)])); routes = level.patrolRoute.map(p => fieldTo(wild, p.x, p.z));
+    for (const b of patrols) b.field = null;
+  }
+  learn();
 
   const sees = (a, b, dist) => {
     const dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz);
@@ -63,6 +66,7 @@ export function createBots(match, rnd = Math.random){
     return true;
   }
   function stepPupil(p, dt){
+    if (p.out) return;
     if (p.cage) return stepCaptive(p, dt);
     let m = minds.get(p.id);
     if (!m || m.warp !== p.warp){ m = { warp: p.warp, goal: null, wait: 0.5 + rnd() * 2, n: m?.n ?? 0 }; minds.set(p.id, m); }
@@ -93,6 +97,7 @@ export function createBots(match, rnd = Math.random){
   return {
     patrols, minds,
     tick(dt){
+      if (level !== match.level) learn();
       const want = match.phase === 'play' ? match.options.patrols : 0;
       while (patrols.length > want) patrols.pop();
       while (patrols.length < want){

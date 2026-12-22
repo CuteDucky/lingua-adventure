@@ -1,4 +1,4 @@
-// Оценка баланса: сотни партий ботами. node tools/balance.mjs [партий]
+// Оценка баланса: сотни партий ботами. node tools/balance.mjs [партий] [во сколько раз медленнее думают] [сердец]
 // Ученики-боты: чтение 4–8 с, ввод слова ещё 5–12 с, 25% ошибок. Множитель «медленнее» — для новичков на телефоне. «Ведущий» — упорный преследователь.
 import '../tests/setup.mjs';
 import { readFileSync } from 'node:fs';
@@ -11,13 +11,13 @@ const read = p => JSON.parse(readFileSync(new URL('../content/' + p, import.meta
 const base = read('party.json').sets.map(s => ({ ...s, packs: s.packs.map(p => read(p + '.json')) }));
 // Для расчёта с большим числом связок размножаем вопросы
 const sets = base.map(s => ({ ...s, packs: s.packs.map(p => ({ ...p, questions: Array.from({ length: 6 }, () => p.questions).flat() })) }));
-const RUNS = +(process.argv[2] ?? 60), SLOW = +(process.argv[3] ?? 1);
+const RUNS = +(process.argv[2] ?? 60), SLOW = +(process.argv[3] ?? 1), HEARTS = +(process.argv[4] ?? 3);
 for (const k of ['read', 'readMore', 'type', 'typeMore']) PUPIL[k] *= SLOW; PUPIL.speed /= Math.sqrt(SLOW);
 
 function play(seed, { pupils, pairs, patrols, chase }){
   const rnd = mulberry32(seed), M = createMatch({ level: buildMansion(), sets, rnd }), bots = createBots(M, rnd);
   M.setDoor = id => { const d = M.level.doors[id]; d.state = 'open'; d.box.active = false; };
-  Object.assign(M.options, { pairs, patrols, minutes: 15 }); M.catchers = bots.patrols;
+  Object.assign(M.options, { pairs, patrols, minutes: 15, hearts: HEARTS }); M.catchers = bots.patrols;
   for (let i = 0; i < pupils; i++) M.join('b' + i, true);
   M.start(); let t = 0, caught = 0;
   while (M.phase === 'play' && t < 900){ for (const b of bots.patrols) b.boost = chase; M.tick(0.1); bots.tick(0.1); t += 0.1; }

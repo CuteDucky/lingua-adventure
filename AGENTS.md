@@ -23,7 +23,7 @@
 | `generator.js`, `mansion.js`, `blocks.js` | лабиринт по seed; карта особняка; общие кирпичики |
 | `collision.js`, `player.js`, `bodies.js`, `doors.js`, `combat.js` | физика и действия |
 | `simulation.js` | один кадр логики: `loadLevel`, `useLevel`, `update` |
-| `scene.js`, `props.js`, `icons.js`, `camera.js` | графика: сцена и темы, фигуры и предметы, значки |
+| `scene.js`, `figures.js`, `props.js`, `icons.js`, `camera.js` | графика: сцена и темы; школьники, Шелест и их движения; предметы и вывески; значки |
 | `input.js`, `ui.js`, `sound.js` | управление; кнопки и подсказки; звуки |
 | `party/rules.js` | **правила партии и все их числа** (`RULES`, `DEFAULTS`). Чистая логика, работает только у ведущего |
 | `party/content.js`, `party/bots.js`, `nav.js` | задания из пакетов; призраки и ученики-боты; поиск пути |

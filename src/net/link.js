@@ -4,7 +4,7 @@ import * as rtc from './rtc.js';
 // Связь участников партии. Ведущий один, телефонов много.
 //   h — всё, что идёт ведущему · c — редкие сообщения для всех · g — частые, только играющим · u/<id> — лично
 // Публичные серверы видят содержимое, поэтому имён и личных данных в сообщениях нет.
-export const PROTO = 1;
+export const PROTO = 2;
 const PUBLIC = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const host = globalThis.location?.hostname ?? '';
 export const onLan = /^(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.)/.test(host) || host.endsWith('.local');

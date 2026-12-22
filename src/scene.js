@@ -3,6 +3,7 @@ import { THREE } from './three.js';
 import { game, player, bodies, actors } from './state.js';
 import { on } from './events.js';
 import * as props from './props.js';
+import { makeFigure, lookKey, animate, fade, setInk } from './figures.js';
 
 // Вся графика. Читает состояние игры и рисует его, саму игру не меняет.
 // Сумма света — около 1: если больше, освещённый пол выгорает в белый и теряет цвет.
@@ -10,11 +11,11 @@ const { lam, unitBox, part } = props;
 export const MAT = {   // ключи совпадают с kind у коллайдеров и тел
   wall: lam(0xe9e3d5), crate: lam(0xd99a5b), barrier: lam(0xe0b04a), platform: lam(0x6fa3c7), pillar: lam(0x9a8c7a),
   door: lam(0xa0522d), knob: lam(0xf2d16b), cube: lam(0xff4f6a, { emissive: 0x551020 }), tome: lam(0xc23b4e, { emissive: 0x33080f }), ice: lam(0x8fe3ff, { emissive: 0x1f6f9a }), page: lam(0xfff4d6, { emissive: 0x4a4030 }), debris: lam(0x8b4a22), ground: lam(0x9fb38a),
-  shelf: lam(0xffffff), table: lam(0x8a5230), lectern: lam(0x6b3f27),
+  shelf: lam(0xffffff), table: lam(0x8a5230), lectern: lam(0x6b3f27), bench: lam(0x6a3fb0), screen: lam(0x9a5fb8), stack: lam(0xb9824a), counter: lam(0x4a2460),
 };
 const THEMES = {
   day: { sky: 0xbcd6ec, fog: [28, 75], hemi: [0xffffff, 0xb9b2a8, 0.68], sun: [0xfff4e0, 0.42], mat: { wall: 0xe9e3d5, ground: 0x9fb38a, crate: 0xd99a5b, pillar: 0x9a8c7a } },
-  mansion: { sky: 0x1c1440, fog: [26, 62], hemi: [0xf4e4ff, 0x9a86d0, 0.78], sun: [0xffd9f2, 0.38], mat: { wall: 0x7f6cb0, ground: 0x22253f, crate: 0xb07a45, pillar: 0xc4b59a } },
+  mansion: { sky: 0x1c1440, fog: [26, 62], hemi: [0xf4e4ff, 0x9a86d0, 0.78], sun: [0xffd9f2, 0.38], mat: { wall: 0x7a62b8, ground: 0x22253f, crate: 0xb07a45, pillar: 0xc4b59a } },
 };
 const SHADOW_SPAN = 44, SHADOW_MAP = 1024;
 
@@ -33,6 +34,7 @@ export function initScene(canvas, lowPower){
   const s = SHADOW_SPAN / 2;
   Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 90 });
   sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.04;
+  setInk(!lowPower);
   MAT.shelf.map = props.shelfTexture();
   scene.add(hemi, sun, sun.target);
   on('level:loaded', ({ level }) => buildLevel(level));
@@ -102,14 +104,11 @@ function buildLevel(L){
   pointViews = L.points.map(q => {
     const g = new THREE.Group(); g.position.set(q.x, 0, q.z); g.userData.point = q;
     if (q.type === 'book') g.add(props.makeBook(q.color));
-    if (q.icon || q.type !== 'book'){ const b = props.makeBeacon(q.icon ?? (q.type === 'exit' ? 'door' : 'help'), q.color); b.position.y = q.type === 'book' ? 2.3 : 3.9; g.add(b); g.userData.beacon = b; }
+    if (['book', 'exit', 'cage', 'shop'].includes(q.type)){ const b = props.makeBeacon(q.icon ?? { exit: 'door', cage: 'help', shop: 'heart' }[q.type], q.color); b.position.y = q.type === 'book' ? 2.3 : q.type === 'shop' ? 3.1 : 4.6; g.add(b); g.userData.beacon = b; }
     return g;
   });
   decorViews = (L.decor ?? []).map(d => {
-    const m = { clock: props.makeClock, exit: props.makeExit, cage: props.makeCage }[d.type](d); m.position.set(d.x, d.y, d.z); m.rotation.y = d.ry; m.userData.type = d.type;
-    if (d.type === 'exit') m.userData.lamps = L.points.filter(q => q.type === 'book').map((q, i) => {
-      const lamp = part(new THREE.BoxGeometry(0.34, 0.34, 0.12), new THREE.MeshBasicMaterial({ color: 0x3a3145 }), [1 - i, 3.6, 0.16]); m.add(lamp); return { lamp, q };
-    });
+    const m = { clock: props.makeClock, exit: props.makeExit, cage: props.makeCage, shop: props.makeShop, riddle: props.makeRiddle, secret: props.makeSecret, window: props.makeWindow, lantern: () => props.lantern(0, 0, 0) }[d.type](d, L.points.filter(q => q.type === 'book')); m.position.set(d.x, d.y, d.z); m.rotation.y = d.ry; m.userData.type = d.type;
     return m;
   });
   levelGroup.add(...doorViews, ...pointViews, ...decorViews, ...(L.signs ?? []).map(props.makeSign));
@@ -127,19 +126,24 @@ function syncBodies(){
   }
 }
 
-function syncActors(){
-  for (const [id, v] of actorViews) if (!actors.has(id) || actors.get(id).kind + actors.get(id).color !== v.key){ scene.remove(v.fig); actorViews.delete(id); }
+function pace(m, pos, dt){   // скорость по перемещению: одинаково для своих и чужих
+  const u = m.userData, d = u.px === undefined ? 0 : Math.hypot(pos.x - u.px, pos.z - u.pz); u.px = pos.x; u.pz = pos.z;
+  return d > 2 || !dt ? 0 : d / dt;
+}
+function syncActors(dt){
+  for (const [id, v] of actorViews) if (!actors.has(id) || lookKey(actors.get(id)) !== v.key){ scene.remove(v.fig); actorViews.delete(id); }
   for (const [id, a] of actors){
     let v = actorViews.get(id);
     if (!v){
-      v = { key: a.kind + a.color, fig: props.makeFigure(a), label: a.name ? props.makeLabel(a.name, a.kind === 'keeper' ? '#ffc24a' : a.color) : null };
-      if (v.label){ v.label.position.y = a.kind === 'keeper' ? 2.45 : 2.15; v.fig.add(v.label); }
+      v = { key: lookKey(a), fig: makeFigure(a), label: a.name ? props.makeLabel(a.name, a.kind === 'keeper' ? '#ffc24a' : a.color) : null };
+      if (v.label){ v.label.position.y = a.kind === 'keeper' ? 2.6 : 2.2; v.fig.add(v.label); }
       scene.add(v.fig); actorViews.set(id, v);
     }
     v.fig.visible = !a.hidden;
     v.fig.position.set(a.pos.x, a.pos.y + (a.kind === 'patrol' ? 0.12 + Math.sin(performance.now() / 400) * 0.08 : 0), a.pos.z);
     v.fig.rotation.set(a.lean ?? 0, a.f, 0);
-    v.fig.userData.shield.visible = !!(a.shield || a.immune || a.frozen); v.fig.userData.shield.material.color.set(a.frozen ? 0x8fe3ff : a.immune ? 0xff6ad5 : 0xffd977); props.fadeFigure(v.fig, !!a.ghost);
+    animate(v.fig, dt, { speed: pace(v.fig, a.pos, dt), air: a.pos.y > 0.05 && a.pos.y !== v.y, pose: a.reading ? 'read' : null }); v.y = a.pos.y;
+    v.fig.userData.shield.visible = !!(a.shield || a.immune || a.frozen); v.fig.userData.shield.material.color.set(a.frozen ? 0x8fe3ff : a.immune ? 0xff6ad5 : 0xffd977); fade(v.fig, !!a.ghost);
   }
 }
 
@@ -153,26 +157,30 @@ function syncPoints(){
   }
   for (const m of decorViews){
     if (m.userData.type === 'clock') m.userData.set(L.clock ?? 6);
+    else if (['riddle', 'secret'].includes(m.userData.type)){ const q = L.points.find(p => p.type === m.userData.type); m.visible = !q.off || !!q.show; m.userData.spin.rotation.y = m.userData.type === 'secret' ? t * 1.6 : Math.sin(t) * 0.15; m.userData.spin.position.y = (m.userData.type === 'secret' ? 0.95 : 1.55) + Math.sin(t * 2) * 0.06; }
     else if (m.userData.type === 'cage'){ const busy = !!L.points.find(q => q.type === 'cage')?.beacon; for (const c of m.userData.calls) c.visible = busy && Math.sin(t * 6) > -0.4; }
-    else {
+    else if (m.userData.type === 'exit'){
       const open = L.points.find(q => q.type === 'exit')?.open ? 1 : 0;
       m.userData.k = (m.userData.k ?? 0) + (open - (m.userData.k ?? 0)) * 0.05;
       for (const { p, s } of m.userData.leaves) p.rotation.y = -s * 1.35 * m.userData.k;
-      for (const { lamp, q } of m.userData.lamps) lamp.material.color.set(q.solved ? q.color : 0x3a3145);
+      for (const w of m.userData.lamps) if (w.q.solved && !w.lit){ w.lit = true; w.on(); }
     }
   }
 }
 
+let drawn = 0;
 export function draw(heroVisible){
-  const look = player.look.kind + player.look.color;
-  if (look !== heroLook){ if (hero) scene.remove(hero); hero = props.makeFigure(player.look); scene.add(hero); heroLook = look; }
+  const now = performance.now(), dt = Math.min(0.1, (now - drawn) / 1000); drawn = now;
+  const look = lookKey(player.look);
+  if (look !== heroLook){ if (hero) scene.remove(hero); hero = makeFigure(player.look); scene.add(hero); heroLook = look; }
   hero.visible = heroVisible && !player.look.hidden;
   hero.position.copy(player.pos);
   hero.rotation.set(player.lean, player.facing, 0);   // углы задаём целиком: накопление «топило» героя в полу
   const q = player.squash * 0.3; hero.scale.set(1 + q, 1 - q, 1 + q);
+  animate(hero, dt, { speed: pace(hero, player.pos, dt), air: !player.grounded && !player.anim, pose: player.anim ? 'climb' : player.reading ? 'read' : null });
   hero.userData.shield.visible = !!player.shield;
   for (const v of doorViews){ const d = v.userData.door; v.rotation.y = d.angle; v.visible = d.state !== 'broken'; }
-  syncBodies(); syncActors(); syncPoints();
+  syncBodies(); syncActors(dt); syncPoints();
   // тень следует за героем шагами в целый тексель, чтобы края не дрожали
   const t = SHADOW_SPAN / SHADOW_MAP, sx = Math.round(player.pos.x / t) * t, sz = Math.round(player.pos.z / t) * t;
   sun.position.set(sx + 12, 26, sz + 8); sun.target.position.set(sx, 0, sz);

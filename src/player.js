@@ -5,7 +5,7 @@ import { playerHit, boxHit, overXZ, freeAt, groundAt, rayRange } from './collisi
 import { breakDoor } from './doors.js';
 import { emit } from './events.js';
 
-const NO_CLIMB = new Set(['wall', 'pillar', 'door', 'shelf', 'cage']);   // сюда залезть нельзя при любой высоте
+const NO_CLIMB = new Set(['wall', 'pillar', 'door', 'shelf', 'cage', 'screen', 'counter']);   // сюда залезть нельзя при любой высоте
 
 export function resetPlayer(){
   const s = game.level.spawn;

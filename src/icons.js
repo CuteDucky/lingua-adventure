@@ -4,6 +4,10 @@ export const ICONS = {
   scissors: 'M9 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM8.3 8.1 21 18M8.3 15.9 21 6',
   flashlight: 'M2.5 9.5h8l4-3v11l-4-3h-8ZM18 8l3-2M18.5 12H22M18 16l3 2',
   door: 'M6 21V4h12v17M3 21h18M14.5 12v1.5',
+  heart: 'M12 20 4.5 12.5a4.6 4.6 0 0 1 7.5-5.2 4.6 4.6 0 0 1 7.5 5.2Z',
+  gem: 'M7 4h10l4.5 5.5L12 21 2.5 9.5ZM2.5 9.5h19M8.5 9.5 12 21l3.5-11.5L12 4Z',
+  bookmark: 'M7 3h10v18l-5-4.5L7 21Z',
+  scroll: 'M6 4h12v16H6ZM9 8h6M9 12h6M9 16h3',
   help: 'M4 11.5a8 8 0 1 1 3.5 6.6L4 20l.9-4.2A8 8 0 0 1 4 11.5ZM12 7.5v4.8M12 15.2v.1',
   throw: 'M5 19 14 10M9 10h5v5M15 4.5h5V9.5h-5Z',
   check: 'M4 12.5 9.5 18 20 6.5',
@@ -19,5 +23,5 @@ export const iconSvg = (name, size = 24) =>
 export function drawIcon(ctx, name, x, y, size, color, width = 2.2){
   ctx.save(); ctx.translate(x - size / 2, y - size / 2); ctx.scale(size / 24, size / 24);
   Object.assign(ctx, { strokeStyle: color, lineWidth: width, lineCap: 'round', lineJoin: 'round' });
-  ctx.stroke(new Path2D(ICONS[name])); ctx.restore();
+  ctx.stroke(new Path2D(name.d ?? ICONS[name])); ctx.restore();
 }

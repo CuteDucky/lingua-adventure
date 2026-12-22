@@ -37,5 +37,12 @@ export function makeTasks(set, stationIds, pairs, rnd){
     return shuffle([...Array(Math.min(a.length, b.length)).keys()], rnd).slice(0, pairs).flatMap(k => [typeStep(things, a[k], id), pickStep(b[k], rnd)]);
   });
 }
+// Трудная страница: собрать английскую фразу из перемешанных слов. Берём её из заданий на действие.
+export function orderTasks(set){
+  return set.packs[1].questions.map(q => {
+    const line = q.prompt.split(/[.!?]\s+/).pop(), text = line.replace(/_{2,}/, q.options[q.answer]).replace(/[.!?]+$/, '');
+    return /_{2,}/.test(line) && /^[a-z' ]+$/i.test(text) && text.split(' ').length > 2 ? { kind: 'order', prompt: 'Put these words in order', word: text, answers: [normalize(text)], hint: q.hint ?? '', pic: '' } : null;
+  }).filter(Boolean);
+}
 // Слова для пленников: любые предметы набора
 export const cageTasks = (set, stationIds) => stationIds.flatMap(id => tagged(set.packs[0], id).map(q => typeStep(set.packs[0], q, id)));

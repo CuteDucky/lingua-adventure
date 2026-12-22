@@ -3,11 +3,8 @@ import { drawIcon } from './icons.js';
 
 // Текстуры, таблички, фигуры и предметы. Всё рисуется кодом, внешних картинок нет.
 export const unitBox = new THREE.BoxGeometry(1, 1, 1);
-const cyl = new THREE.CylinderGeometry(0.3, 0.34, 1.25, 14), ball = new THREE.SphereGeometry(0.27, 16, 12);
-const robe = new THREE.CylinderGeometry(0.2, 0.52, 1.5, 16), bubble = new THREE.SphereGeometry(1, 20, 14);
 export const lam = (color, extra) => new THREE.MeshLambertMaterial({ color, shadowSide: THREE.DoubleSide, ...extra });
 export const PIXEL = '"Press Start 2P", ui-monospace, monospace';
-const inkMat = new THREE.MeshBasicMaterial({ color: 0x140c22, side: THREE.BackSide });
 const FONT = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
 
 export function canvasTexture(w, h, paint){
@@ -48,6 +45,10 @@ export function floorTexture(L){
       if (t.kind === 'g'){   // галереи — шахматная плитка
         x.fillStyle = 'rgba(0,0,0,.13)';
         for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if ((i + j) % 2) x.fillRect(a + i * k, b + j * k, k, k);
+      } else if (t.kind === 'H' || t.kind === 'k'){   // паркет ёлочкой
+        x.save(); x.beginPath(); x.rect(a, b, tw, th); x.clip(); x.strokeStyle = 'rgba(40,14,20,.15)'; x.lineWidth = 1.3; x.beginPath(); const u = k * 0.42;
+        for (let i = -1; i < tw / u + 1; i++) for (let j = -1; j < th / u + 2; j++){ const q = a + i * u, y = b + j * u, d = i % 2 ? 1 : -1; x.moveTo(q, y); x.lineTo(q + u, y + d * u); if (!((i + j) % 3)){ x.moveTo(q, y); x.lineTo(q, y + u); } }
+        x.stroke(); x.restore();
       } else {   // остальное — доски
         x.strokeStyle = 'rgba(0,0,0,.16)'; x.lineWidth = 1.5; x.beginPath();
         for (let j = 0; j < 14; j++){ const y = b + j * k / 2; x.moveTo(a, y); x.lineTo(a + tw, y); const s = a + ((j * 53) % 7) * k; x.moveTo(s, y); x.lineTo(s, y + k / 2); }
@@ -111,46 +112,72 @@ export function makeBook(color){   // раскрытая книга на пюп�
   return g;
 }
 
-// Фигуры участников. kind: student | keeper | patrol. Материалы свои у каждой: отошедший игрок полупрозрачен.
-export function makeFigure({ kind, color }){
-  const g = new THREE.Group(), dark = lam(0x1d2a44);
-  if (kind === 'keeper'){
-    const cloth = lam(0x3b2456), glow = new THREE.MeshBasicMaterial({ color: 0xffc24a });
-    g.add(part(robe, cloth, [0, 0.75, 0]), part(ball, cloth, [0, 1.62, -0.02], [1.25, 1.3, 1.25]), part(ball, dark, [0, 1.6, 0.13], [0.95, 0.95, 0.9]),
-      part(unitBox, glow, [-0.1, 1.64, 0.36], [0.07, 0.05, 0.04]), part(unitBox, glow, [0.1, 1.64, 0.36], [0.07, 0.05, 0.04]),
-      part(unitBox, cloth, [0.5, 1.05, 0.2], [0.14, 0.14, 0.5]), part(unitBox, glow, [0.5, 0.82, 0.42], [0.18, 0.26, 0.18]));
-  } else if (kind === 'patrol'){
-    const mist = lam(0xcfe6ff, { emissive: 0x304a66, transparent: true, opacity: 0.86 });
-    g.add(part(robe, mist, [0, 0.85, 0], [0.9, 0.9, 0.9]), part(ball, mist, [0, 1.6, 0], [1.2, 1.2, 1.2]),
-      part(ball, dark, [-0.11, 1.64, 0.25], [0.24, 0.36, 0.2]), part(ball, dark, [0.11, 1.64, 0.25], [0.24, 0.36, 0.2]));
-  } else {
-    g.add(part(cyl, lam(color), [0, 0.6, 0]), part(ball, lam(0xffd7b0), [0, 1.5, 0]),
-      part(unitBox, dark, [0, 1.54, 0.22], [0.36, 0.1, 0.12]), part(unitBox, dark, [0, 0.95, -0.32], [0.36, 0.45, 0.16]));
-  }
-  const shield = new THREE.Mesh(bubble, new THREE.MeshBasicMaterial({ color: 0xffd977, transparent: true, opacity: 0.22, depthWrite: false }));
-  // тёмный контур в духе аркадных спрайтов
-  for (const m of [...g.children]) if (m.geometry !== unitBox){ const o = new THREE.Mesh(m.geometry, inkMat); o.position.copy(m.position); o.scale.copy(m.scale).multiplyScalar(1.07); o.userData.ink = true; g.add(o); }
-  shield.position.y = 0.95; shield.visible = false; g.add(shield); g.userData.shield = shield;
-  g.rotation.order = 'YXZ';   // сначала поворот, потом наклон
-  return g;
+// Пиксельный рисунок значка: рисуем мелко и растягиваем без сглаживания
+function pixelIcon(name, color, off){
+  const small = document.createElement('canvas'); small.width = small.height = 20; drawIcon(small.getContext('2d'), name, 10, 10, 18, '#fff', 2.6);
+  const px = small.getContext('2d').getImageData(0, 0, 20, 20).data;
+  const t = canvasTexture(160, 160, x => {
+    x.fillStyle = '#1a1030'; x.fillRect(0, 0, 160, 160);
+    for (let i = 0; i < 400; i++) if (px[i * 4 + 3] > 110){ const a = i % 20 * 8, b = Math.floor(i / 20) * 8; if (off){ x.fillStyle = '#4a3f68'; x.fillRect(a + 2, b + 2, 4, 4); } else { x.fillStyle = color; x.fillRect(a, b, 8, 8); } }
+  });
+  t.magFilter = THREE.NearestFilter; return t;
 }
-export function fadeFigure(g, ghost){
-  if (g.userData.ghost === ghost) return; g.userData.ghost = ghost;
-  for (const m of g.children) if (m.userData.ink) m.visible = !ghost; else if (m.isMesh && m !== g.userData.shield){ m.material.transparent = ghost; m.material.opacity = ghost ? 0.3 : 1; m.material.needsUpdate = true; }
-}
+const starGeo = (() => { const s = new THREE.Shape(); for (let i = 0; i < 8; i++){ const a = i * Math.PI / 4, r = i % 2 ? 0.09 : 0.32; s[i ? 'lineTo' : 'moveTo'](Math.sin(a) * r, Math.cos(a) * r); } return new THREE.ShapeGeometry(s); })();
 
-export function makeExit(){   // парадная дверь с тремя лампами
-  const g = new THREE.Group(), wood = lam(0x7a4526), gold = lam(0xe8c25a), light = new THREE.MeshBasicMaterial({ color: 0xfff0b8 });
-  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.1), light); glow.position.set(0, 1.55, 0.02);
-  const leaves = [-1, 1].map(s => {
+export function makeExit(d, books){   // парадная дверь: звёзды, фонари и три знака печатей
+  const g = new THREE.Group(), wood = lam(0x4a2460), trim = lam(0x6b3a8a), gold = lam(0xf0c35a, { emissive: 0x4a3308 }), star = new THREE.MeshBasicMaterial({ color: 0xffd98a });
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.1), new THREE.MeshBasicMaterial({ color: 0xfff0b8 })); glow.position.set(0, 1.55, 0.02);
+  g.userData.leaves = [-1, 1].map(s => {
     const p = new THREE.Group(); p.position.set(s * 1.5, 0, 0.1);
-    p.add(part(unitBox, wood, [-s * 0.75, 1.55, 0], [1.48, 3.1, 0.12]), part(unitBox, gold, [-s * 1.3, 1.5, 0.1], [0.1, 0.3, 0.1]),
-      part(unitBox, lam(0x5f341c), [-s * 0.75, 2.2, 0.05], [1, 1.1, 0.06]), part(unitBox, lam(0x5f341c), [-s * 0.75, 0.8, 0.05], [1, 1.1, 0.06]));
+    const st = new THREE.Mesh(starGeo, star); st.position.set(-s * 0.75, 2.05, 0.1);
+    p.add(part(unitBox, wood, [-s * 0.75, 1.55, 0], [1.48, 3.1, 0.12]), part(unitBox, trim, [-s * 0.75, 2.05, 0.05], [1.1, 1.5, 0.05]), part(unitBox, trim, [-s * 0.75, 0.65, 0.05], [1.1, 0.8, 0.05]), part(unitBox, gold, [-s * 1.32, 1.3, 0.12], [0.08, 0.55, 0.1]), st);
     g.add(p); return { p, s };
   });
-  g.add(glow, part(unitBox, gold, [0, 3.2, 0.1], [3.4, 0.16, 0.24]), part(unitBox, gold, [-1.62, 1.6, 0.1], [0.16, 3.2, 0.24]), part(unitBox, gold, [1.62, 1.6, 0.1], [0.16, 3.2, 0.24]));
-  g.userData.leaves = leaves;
+  g.add(glow, part(unitBox, gold, [0, 3.18, 0.1], [3.4, 0.14, 0.26]), part(unitBox, gold, [-1.62, 1.6, 0.1], [0.16, 3.2, 0.26]), part(unitBox, gold, [1.62, 1.6, 0.1], [0.16, 3.2, 0.26]));
+  g.userData.lamps = books.map((q, i) => {
+    const x = i * 1.02 - 1.02, m = new THREE.Mesh(new THREE.PlaneGeometry(0.84, 0.84), new THREE.MeshBasicMaterial({ map: pixelIcon(q.icon, q.color, true) })); m.position.set(x, 3.76, 0.2);
+    g.add(part(unitBox, gold, [x, 3.76, 0.12], [0.96, 0.96, 0.12]), m); return { q, lit: false, on: () => { m.material.map.dispose(); m.material.map = pixelIcon(q.icon, q.color, false); } };
+  });
+  for (const x of [-2.3, 2.3]) g.add(lantern(x, 2.2, 0.2));
   return g;
+}
+export function lantern(x, y, z){
+  const g = new THREE.Group(), gold = lam(0xc9973a), light = new THREE.MeshBasicMaterial({ color: 0xffdf9a });
+  g.add(part(unitBox, light, [0, 0, 0], [0.18, 0.3, 0.18]), part(unitBox, gold, [0, 0.2, 0], [0.28, 0.08, 0.28]), part(unitBox, gold, [0, -0.19, 0], [0.24, 0.06, 0.24]));
+  g.position.set(x, y, z); return g;
+}
+
+function bottle(color, icon, x){
+  const g = new THREE.Group(), glass = lam(color, { emissive: color, emissiveIntensity: 0.35 }), cork = lam(0xc08a4e);
+  g.add(part(new THREE.IcosahedronGeometry(0.24, 1), glass, [0, 0.24, 0]), part(new THREE.CylinderGeometry(0.08, 0.1, 0.18, 8), glass, [0, 0.5, 0]), part(new THREE.CylinderGeometry(0.07, 0.07, 0.1, 8), cork, [0, 0.62, 0]));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTexture(96, 96, c => drawIcon(c, icon, 48, 48, 84, '#ffffff', 3)) })); m.position.set(0, 0.25, 0.26);
+  g.add(m); g.position.set(x, 1.12, 0.2); return g;
+}
+export function makeShop(){   // лавка зелий у стены зала
+  const g = new THREE.Group(), wood = lam(0x4a2460), gold = lam(0xf0c35a, { emissive: 0x3a2a08 });
+  g.add(part(unitBox, gold, [0, 1.1, 0], [3.1, 0.1, 1.1]), bottle(0xff3d57, 'heart', -0.55), bottle(0x3d7dff, 'gem', 0.55));
+  for (const x of [-1, 0, 1]){ const st = new THREE.Mesh(starGeo, new THREE.MeshBasicMaterial({ color: 0xffd98a })); st.position.set(x, 0.55, 0.52); st.scale.set(0.8, 0.8, 1); g.add(st); }
+  for (const x of [-1.45, 1.45]) g.add(part(unitBox, wood, [x, 1.75, -0.4], [0.12, 1.3, 0.12]));
+  for (let i = 0; i < 8; i++){ const p = part(unitBox, lam(i % 2 ? 0xe9def5 : 0x7a3fc0), [-1.4 + i * 0.4, 2.45, 0.05], [0.4, 0.06, 1.25]); p.rotation.x = 0.35; g.add(p); }
+  g.add(lantern(0, 2.05, 0)); return g;
+}
+export function makeRiddle(){   // трудная страница: свиток на пюпитре
+  const g = new THREE.Group(), m = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.9), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTexture(144, 180, (x, w, h) => {
+    x.fillStyle = '#f8eed6'; x.fillRect(0, 0, w, h); x.fillStyle = '#b9a884'; for (let i = 0; i < 4; i++) x.fillRect(20, 112 + i * 15, w - 40 - (i % 2) * 24, 6);
+    x.font = `64px ${PIXEL}`; x.fillStyle = '#d23a9a'; x.textAlign = 'center'; x.fillText('?', w / 2 + 3, 92); }) }));
+  m.position.set(0, 1.55, 0); m.rotation.x = -0.25; g.add(m); g.userData.spin = m; return g;
+}
+export function makeSecret(){   // золотая закладка парит над штабелем
+  const g = new THREE.Group(), gold = new THREE.MeshLambertMaterial({ color: 0xffd34d, emissive: 0x8a6410 }), m = new THREE.Group();
+  m.add(part(unitBox, gold, [0, 0.1, 0], [0.34, 0.7, 0.04]), part(new THREE.ConeGeometry(0.17, 0.2, 4), gold, [0, -0.34, 0], [1, 1, 0.2])); m.position.y = 0.95; g.add(m); g.userData.spin = m; return g;
+}
+export function makeWindow(){   // полуночное окно
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.9), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTexture(160, 232, (x, w, h) => {
+    const arch = r => { x.beginPath(); x.moveTo(r, h - r); x.lineTo(r, w / 2); x.arc(w / 2, w / 2, w / 2 - r, Math.PI, 0); x.lineTo(w - r, h - r); x.closePath(); };
+    arch(2); x.fillStyle = '#e8c25a'; x.fill(); arch(11); const k = x.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#232a78'); k.addColorStop(1, '#5a4fc0'); x.fillStyle = k; x.fill(); x.save(); x.clip();
+    x.fillStyle = '#fff6d0'; for (let i = 0; i < 16; i++) x.fillRect((i * 53) % w, (i * 37) % (h * 0.6), 3, 3); x.beginPath(); x.arc(w * 0.68, h * 0.27, 17, 0, 7); x.fill(); x.restore();
+    x.strokeStyle = '#8a6a2e'; x.lineWidth = 5; x.beginPath(); x.moveTo(w / 2, 6); x.lineTo(w / 2, h - 8); for (const y of [0.35, 0.62]){ x.moveTo(8, h * y); x.lineTo(w - 8, h * y); } x.stroke(); }) }));
+  return m;
 }
 
 export function makeClock(){
