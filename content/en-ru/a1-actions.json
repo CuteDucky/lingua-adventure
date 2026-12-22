@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "id": "a1-actions",
+  "language": "en",
+  "native": "ru",
+  "level": "A1",
+  "topic": "Действия на станции",
+  "items": [
+    {
+      "id": "turn",
+      "text": "turn",
+      "translation": "повернуть",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "cut",
+      "text": "cut",
+      "translation": "резать",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "press",
+      "text": "press",
+      "translation": "нажать",
+      "tags": [
+        "panel"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "actions-lock",
+      "prompt": "Поверни ключ. ___ the key.",
+      "options": [
+        "cut",
+        "press",
+        "turn"
+      ],
+      "answer": 2,
+      "hint": "Сделай движение по кругу.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "actions-cable",
+      "prompt": "Перережь шнур. ___ the cord.",
+      "options": [
+        "cut",
+        "press",
+        "turn"
+      ],
+      "answer": 0,
+      "hint": "Вспомни, что делают ножницами.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "actions-panel",
+      "prompt": "Нажми кнопку. ___ the button.",
+      "options": [
+        "cut",
+        "press",
+        "turn"
+      ],
+      "answer": 1,
+      "hint": "Толкни кнопку пальцем внутрь.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}

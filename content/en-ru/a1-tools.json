@@ -1,0 +1,78 @@
+{
+  "format": 1,
+  "id": "a1-tools",
+  "language": "en",
+  "native": "ru",
+  "level": "A1",
+  "topic": "Инструменты на станции",
+  "items": [
+    {
+      "id": "key",
+      "text": "key",
+      "translation": "ключ",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "scissors",
+      "text": "scissors",
+      "translation": "ножницы",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "flashlight",
+      "text": "flashlight",
+      "translation": "фонарик",
+      "tags": [
+        "panel"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "tools-lock",
+      "prompt": "Чем отпереть замок?",
+      "options": [
+        "key",
+        "scissors",
+        "flashlight"
+      ],
+      "answer": 0,
+      "hint": "У него есть зубцы.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "tools-cable",
+      "prompt": "Чем перерезать тонкий шнур?",
+      "options": [
+        "key",
+        "scissors",
+        "flashlight"
+      ],
+      "answer": 1,
+      "hint": "Два кольца и два лезвия.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "tools-panel",
+      "prompt": "Чем осветить тёмную панель?",
+      "options": [
+        "key",
+        "scissors",
+        "flashlight"
+      ],
+      "answer": 2,
+      "hint": "Внутри есть лампа и батарейки.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}
