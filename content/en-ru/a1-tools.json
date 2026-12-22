@@ -4,7 +4,7 @@
   "language": "en",
   "native": "ru",
   "level": "A1",
-  "topic": "Инструменты на станции",
+  "topic": "Инструменты особняка",
   "items": [
     {
       "id": "key",
@@ -21,6 +21,9 @@
       "tags": [
         "cable"
       ]
+    },
+    {
+      "id": "torch", "text": "torch", "translation": "фонарик (брит.)", "tags": ["panel"]
     },
     {
       "id": "flashlight",
