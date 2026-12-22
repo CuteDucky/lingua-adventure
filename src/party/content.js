@@ -3,7 +3,7 @@ import { iconCode } from '../icons.js';
 
 // Наборы заданий партии: content/party.json -> [{ id, title, packs: [предметы, действия] }]
 export async function loadSets(base = 'content/'){
-  const get = async path => { const r = await fetch(base + path); if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); };
+  const get = async path => { const r = await fetch(base + path, { cache: 'no-cache' }); if (!r.ok) throw new Error(path + ': ' + r.status); return r.json(); };
   const list = await get('party.json');
   return Promise.all(list.sets.map(async s => ({ ...s, packs: await Promise.all(s.packs.map(p => get(p + '.json'))) })));
 }

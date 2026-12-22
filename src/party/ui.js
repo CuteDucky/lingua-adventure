@@ -103,7 +103,7 @@ function renderSeat(){
   const v = party.view, st = party.link.state, seated = mySlot() !== null, free = v ? v.max - v.pl.length : 0, B = $('seatBtn');
   $('seatCode').textContent = party.code;
   let text, btn = null;
-  if (party.old) text = 'На телефоне старая версия игры. Обновите страницу.', btn = ['Обновить', () => location.reload()];
+  if (party.old) text = 'На телефоне старая версия игры. Обновите страницу.', btn = ['Обновить', () => { location.href = location.pathname + '?v=' + Date.now() + location.hash; }];
   else if (st === 'search') text = Date.now() - party.link.born > 9000 ? 'Ведущий не отвечает. Проверьте код и интернет: игра подключится сама.' : 'Ищем партию…';
   else if (st === 'lost') text = 'Связь прервалась. Восстанавливаем…';
   else if (!v) text = 'Подключаемся…';

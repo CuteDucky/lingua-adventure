@@ -46,6 +46,16 @@ function step(dt){
   return heroVisible;
 }
 
+// Страница из памяти браузера могла устареть: сверяемся с сайтом и один раз перезагружаемся.
+async function refreshIfOld(){
+  const mine = document.querySelector('meta[name=version]')?.content; if (!mine || !/^https/.test(location.protocol)) return;
+  try {
+    const { v } = await (await fetch('version.json', { cache: 'no-store' })).json(), q = new URLSearchParams(location.search);
+    if (v && v !== mine && q.get('v') !== v && party.view?.ph !== 'play'){ q.set('v', v); location.replace(location.pathname + '?' + q + location.hash); }
+  } catch (_) {}   // нет сети или файла — играем с тем, что есть
+}
+refreshIfOld();
+
 initSound();
 resize();
 // Вывески рисуются пиксельным шрифтом, поэтому сначала ждём его (но недолго)
