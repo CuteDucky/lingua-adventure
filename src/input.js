@@ -1,6 +1,6 @@
 import { CFG, CAM_MODES } from './config.js';
-import { input, keys } from './state.js';
-import { emit } from './events.js';
+import { game, input, keys } from './state.js';
+import { on, emit } from './events.js';
 
 // Клавиатура, мышь и касания -> state.input и команды. Правил игры здесь нет.
 const PRESS = { Space: 'jump', ShiftLeft: 'dash', ShiftRight: 'dash', KeyE: 'interact' };
@@ -10,11 +10,13 @@ export function initInput(canvas){
   const stop = e => e.preventDefault();
   addEventListener('contextmenu', stop);
   document.addEventListener('gesturestart', stop);
-  document.addEventListener('touchmove', stop, { passive: false });
+  document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scroll')) e.preventDefault(); }, { passive: false });
 }
 
 function initKeyboard(){
   addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    if (input.frozen){ if (!e.repeat) emit('key', { code: e.code }); if (e.code === 'Space') e.preventDefault(); return; }
     if (/^(Space|Arrow)/.test(e.code)) e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
@@ -22,7 +24,7 @@ function initKeyboard(){
     emit('cmd:dismiss-help');
     if (PRESS[e.code]) input[PRESS[e.code]] = true;
     else if (e.code === 'KeyC') emit('cmd:camera');
-    else if (e.code === 'KeyN') emit('cmd:new-level');
+    else if (e.code === 'KeyN' && game.mode === 'sandbox') emit('cmd:new-level');
     else if (/^Digit\d$/.test(e.code) && CAM_MODES[+e.code[5] - 1]) emit('cmd:camera', { mode: +e.code[5] - 1 });
   });
   addEventListener('keyup', e => keys.delete(e.code));
@@ -30,6 +32,8 @@ function initKeyboard(){
 }
 
 function initMouse(canvas){
+  const lock = () => { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {} };
+  on('cmd:lock', () => { if (!document.body.classList.contains('touch') && !mouse.locked) lock(); });
   const mouse = { locked: false, look: false, tries: 0 };
   document.addEventListener('pointerlockchange', () => { mouse.locked = document.pointerLockElement === canvas; });
   document.addEventListener('pointerlockerror', () => {
@@ -44,7 +48,7 @@ function initMouse(canvas){
     if (e.button === 2){ mouse.look = true; return; }
     if (e.button !== 0) return;
     if (!mouse.locked){   // первый клик только захватывает курсор
-      try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+      lock();
       if (++mouse.tries === 1) return;
     }
     input.attack = input.attackHeld = true;

@@ -31,10 +31,11 @@ export function rayRange(o, d, b){
   }
   return (t0 > t1 || t1 < 0) ? null : [t0, t1];
 }
-export function raycast(o, d, maxD){
+export const raycast = (o, d, maxD) => raycastIn(game.level, o, d, maxD);
+export function raycastIn(level, o, d, maxD){
   let best = maxD;
   if (d.y < -1e-6){ const t = -o.y / d.y; if (t >= 0 && t < best) best = t; }
-  for (const b of game.level.boxes){
+  for (const b of level.boxes){
     if (!b.active) continue;
     const r = rayRange(o, d, b); if (!r) continue;
     best = Math.min(best, Math.max(0, r[0]));

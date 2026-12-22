@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Lingua Adventure</title>
+<title>Особняк живых слов</title>
+<meta name="description" content="Командный побег из волшебной библиотеки для изучающих английский. Играют с телефонов и компьютера.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233f7fe0'/%3E%3Cpath d='M9 7v18h14v-4H13V7z' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -11,9 +12,12 @@
 <canvas id="c" tabindex="0"></canvas>
 
 <div id="hud">
-  <button class="hb" id="hCam">📷 От третьего лица</button>
+  <button class="hb" id="hHome" data-go="#menu" aria-label="Меню">⌂</button>
+  <button class="hb" id="hCam">📷</button>
   <button class="hb" id="hNew">🎲 Новый уровень</button>
-  <button class="hb" id="hFs">⛶</button>
+  <button class="hb" id="hFs" aria-label="Во весь экран">⛶</button>
+  <button class="hb" id="hMute">🔊</button>
+  <button class="hb" id="panelBtn">Ведущий</button>
   <button class="hb" id="hHelp">?</button>
 </div>
 <div id="stats"></div>
@@ -34,13 +38,64 @@
 
 <div id="help" class="off">
   <h3>Управление</h3>
-  <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — движение · мышь — камера</div>
-  <div>Клик по игре захватывает мышь (<kbd>Esc</kbd> — отпустить). Если захват недоступен, крутите камеру, удерживая правую кнопку.</div>
-  <div><kbd>ЛКМ</kbd> — атака (кубик) · <kbd>Пробел</kbd> — прыжок / перепрыгнуть / запрыгнуть</div>
-  <div><kbd>Shift</kbd> — рывок (ломает закрытую дверь) · <kbd>E</kbd> — открыть / закрыть дверь</div>
-  <div><kbd>C</kbd> или <kbd>1</kbd>–<kbd>4</kbd> — камера · <kbd>N</kbd> — новый уровень · <kbd>H</kbd> — эта подсказка</div>
+  <div class="pc"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — движение · мышь — камера. Клик по игре захватывает мышь, <kbd>Esc</kbd> отпускает. Если захват недоступен, крутите камеру с зажатой правой кнопкой.</div>
+  <div class="pc"><kbd>Пробел</kbd> — прыгнуть, перепрыгнуть, запрыгнуть · <kbd>Shift</kbd> — рывок, выбивает двери</div>
+  <div class="pc"><kbd>E</kbd> — открыть дверь или книгу · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — ответ в книге · <kbd>C</kbd> — камера</div>
+  <div class="pc free"><kbd>ЛКМ</kbd> — кубик · <kbd>N</kbd> — новый лабиринт · <kbd>H</kbd> — эта подсказка</div>
+  <div class="ph">Левая половина экрана — движение, правая — камера. Кнопки справа: прыжок, рывок и действие рядом с дверью или книгой.</div>
+  <div class="goal">Идите по цветным дорожкам к трём книгам и верните в них слова. В зале и у книг Хранитель вас не поймает. Когда все печати сняты, бегите к парадной двери.</div>
   <div class="close">Нажмите в любом месте, чтобы закрыть</div>
 </div>
+
+<div id="hud2" aria-live="off"><ul id="seals"></ul><div id="clock">6:00</div></div>
+<div id="banner"></div>
+<div id="link" role="status"></div>
+
+<section id="home" class="screen">
+  <div class="cover">
+    <h1>Особняк живых слов</h1>
+    <p>В полночь особняк запирает двери и вписывает гостей в книгу. Верните в неё три пропавших слова и сбегите до последнего удара часов.</p>
+  </div>
+  <div class="doors scroll">
+    <form id="codeForm"><label for="codeInput">Код партии</label>
+      <div><input id="codeInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7RM"><button class="main">Войти</button></div></form>
+    <button data-go="#host"><b>Провести партию</b><span>Ноутбук ведущего: код, часы и роль Хранителя</span></button>
+    <button data-go="#solo"><b>Сыграть одному</b><span>Побег от призрака на этом устройстве</span></button>
+    <button data-go="#seed-4815"><b>Лабиринт</b><span>Свободная тренировка: прыжки, рывок, стрельба</span></button>
+  </div>
+</section>
+
+<section id="lobby" class="screen">
+  <div class="sheet wide scroll">
+    <div class="invite"><div id="qr"></div><p class="code" id="hostCode"></p><p id="hostUrl"></p><p id="hostNet" class="net"></p><button class="link" id="newCode">Сменить код</button></div>
+    <div><h2>Команда</h2><ul id="seats" class="people"></ul><button class="main" id="startBtn">Ждём учеников</button><div id="hostOpts"></div></div>
+  </div>
+</section>
+
+<section id="panel" class="screen">
+  <div class="sheet scroll"><h2>Идёт партия</h2><ul id="panelList" class="people"></ul><div id="panelOpts"></div>
+    <div class="actions"><button class="main" id="panelClose">Вернуться в игру</button><button id="stopBtn">Завершить партию</button></div></div>
+</section>
+
+<section id="seat" class="screen">
+  <div class="sheet small"><p class="code" id="seatCode"></p><p id="seatText"></p><button class="main" id="seatBtn" hidden></button><button class="link" data-go="#menu">Другой код</button></div>
+</section>
+
+<section id="brief" class="screen">
+  <div class="sheet small"><h2>Побег на одном устройстве</h2><p>Идите по цветным дорожкам к трём книгам. Если призрак вас коснётся, вы вернётесь в зал. Можно передавать устройство по очереди.</p>
+    <button class="main" id="soloStart">Начать</button><button class="link" data-go="#menu">Назад</button></div>
+</section>
+
+<section id="result" class="screen">
+  <div class="sheet scroll"><h2 id="resTitle"></h2><p id="resText"></p><ul id="resWords"></ul><ul id="resTeam" class="people"></ul>
+    <div class="actions" id="resHost" hidden><button class="main" id="nextBtn">Следующая группа</button><button id="againBtn">Ещё раз тем же составом</button></div>
+    <div class="actions" id="resSolo" hidden><button class="main" id="soloAgain">Ещё раз</button><button data-go="#menu">В меню</button></div>
+    <p id="resWait" hidden>Ведущий скоро начнёт следующую партию.</p></div>
+</section>
+
+<section id="card" role="dialog" aria-modal="true" aria-label="Книга">
+  <div class="page"><header><div id="cardTitle"></div><button id="cardClose" aria-label="Закрыть книгу">Закрыть</button></header><div id="cardBody"></div></div>
+</section>
 
 <div id="rot"><div class="big">📱↻</div><div>Поверните телефон горизонтально: для двух пальцев нужна альбомная ориентация.</div><button class="hb" id="rotSkip">Всё равно играть</button></div>
 

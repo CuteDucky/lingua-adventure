@@ -3,7 +3,9 @@
 //
 // Факты:    toast {text, time?} · vibrate {pattern} · level:loaded {level} · door:toggled {door}
 //           door:broken {door, dir} · body:hit {body, box|null} · shot {body}
-// Команды:  cmd:camera {mode?} (без mode — следующая) · cmd:new-level · cmd:help · cmd:dismiss-help
+//           use {point} — нажато взаимодействие с предметом · key {code} — клавиша при открытой карточке
+//           party:view {view} · party:event {e, ...} · party:result {res, ...} · party:link {state}
+// Команды:  cmd:camera {mode?} (без mode — следующая) · cmd:new-level · cmd:help · cmd:lock (захватить мышь) · cmd:dismiss-help
 const handlers = new Map();
 export function on(type, fn){
   if (!handlers.has(type)) handlers.set(type, new Set());

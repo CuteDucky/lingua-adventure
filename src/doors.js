@@ -29,8 +29,21 @@ export function toggleDoor(d){
   emit('door:toggled', { door: d }); emit('vibrate', { pattern: 10 });
 }
 
-export function breakDoor(d, dir){
-  if (d.state !== 'closed') return;
+// Состояние двери пришло по сети. sign — в какую сторону открыта.
+export function applyDoor(d, state, sign){
+  if (d.state === state && (state !== 'open' || Math.sign(d.target) === sign)) return;
+  if (state === 'broken'){ breakDoor(d, { x: d.orient === 'v' ? sign || 1 : 0, z: d.orient === 'h' ? sign || 1 : 0 }, true); return; }
+  if (d.state === 'broken') d.angle = 0;
+  d.state = state; d.box.active = state === 'closed'; d.target = state === 'open' ? 1.75 * sign : 0;
+  const p = player.pos, r = CFG.playerR + 0.02;
+  if (d.box.active && overXZ(d.box, p.x, p.z, r)){   // дверь закрыли прямо на герое: отодвигаем к ближайшей стороне
+    const k = d.orient === 'v' ? 'x' : 'z', i = d.orient === 'v' ? 0 : 2;
+    p[k] = p[k] < d.line ? d.box.min[i] - r : d.box.max[i] + r;
+  }
+}
+
+export function breakDoor(d, dir, remote = false){
+  if (d.state === 'broken' || (d.state !== 'closed' && !remote)) return;
   d.state = 'broken'; d.box.active = false;
   const n = 8, g = CFG.gap, v = d.orient === 'v', R = Math.random;
   for (let k = 0; k < n; k++){
@@ -40,8 +53,8 @@ export function breakDoor(d, dir){
       [dir.x * sp + (R() - 0.5) * 3, 1 + R() * 4, dir.z * sp + (R() - 0.5) * 3],
       v ? [t, h, w] : [w, h, t], 'debris', 6);
   }
-  emit('door:broken', { door: d, dir }); emit('vibrate', { pattern: [30, 20, 40] });
-  emit('toast', { text: 'Дверь выбита!', time: 1.2 });
+  emit('door:broken', { door: d, dir, remote });
+  if (!remote){ emit('vibrate', { pattern: [30, 20, 40] }); emit('toast', { text: 'Дверь выбита!', time: 1.2 }); }
 }
 
 export function stepDoors(dt){

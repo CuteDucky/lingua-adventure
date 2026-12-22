@@ -9,7 +9,7 @@ const cur = { ...CAM_MODES[0] };
 const UP = new V3(0, 1, 0);
 let dist = cur.dist, shake = 0;
 export const eye = new V3(), fwd = new V3(0, 0, 1);
-on('door:broken', () => { shake = 0.35; });
+on('door:broken', ({ remote }) => { if (!remote) shake = 0.35; });
 
 // Возвращает, нужно ли рисовать героя.
 export function updateCamera(cam, dt){

@@ -18,7 +18,7 @@ const run = seconds => { for (let i = 0; i < Math.round(seconds / DT); i++) upda
 // Пустая площадка с одним блоком на пути вдоль +X
 function arena(...boxes){
   loadLevel(1); keys.clear();
-  game.level.boxes = boxes.map(([min, max]) => ({ min, max, active: true, kind: 'crate' })); game.level.doors = [];
+  game.level.boxes = boxes.map(([min, max]) => ({ min, max, active: true, kind: 'crate' })); game.level.doors = []; game.level.points = [];
   player.pos.set(0, 0, 0); view.mode = 0; view.yaw = player.facing = Math.PI / 2;
 }
 const block = (h, depth = 1) => [[1, 0, -1], [1 + depth, h, 1]];
@@ -75,7 +75,7 @@ test('кубик атаки живёт 3 секунды', () => {
 
 test('обезьянка: случайные кнопки не ломают игру', () => {
   for (let seed = 1; seed <= SEEDS; seed++){
-    loadLevel(seed); keys.clear(); const rnd = mulberry32(seed * 7), half = game.level.size / 2;
+    loadLevel(seed); keys.clear(); const rnd = mulberry32(seed * 7), half = game.level.w / 2;
     for (let f = 0; f < 3600; f++){
       if (rnd() < 0.05) for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) rnd() < 0.45 ? keys.add(k) : keys.delete(k);
       if (rnd() < 0.05) view.yaw += (rnd() - 0.5) * 3;

@@ -9,9 +9,15 @@ const NO_CLIMB = new Set(['wall', 'pillar', 'door']);   // сюда залезт
 
 export function resetPlayer(){
   const s = game.level.spawn;
+  teleport(s);
+  Object.assign(player, { dashCD: 0, fireCD: 0, jumpBuf: 0, squash: 0, lean: 0 });
+}
+
+// Мгновенный перенос с остановкой всех движений. s: { x, y, z, yaw? }
+export function teleport(s){
   player.pos.set(s.x, s.y, s.z); player.vel.set(0, 0, 0);
-  Object.assign(player, { anim: null, dashT: 0, dashCD: 0, fireCD: 0, jumpBuf: 0, squash: 0, lean: 0, groundY: s.y });
-  view.yaw = 0.78; view.pitch = -0.25; player.facing = view.yaw;
+  Object.assign(player, { anim: null, dashT: 0, groundY: s.y });
+  view.yaw = s.yaw ?? 0.78; view.pitch = -0.25; player.facing = view.yaw;
 }
 
 function moveAxis(key, idx, d){
@@ -129,7 +135,7 @@ export function stepPlayer(h, mx, mz){
     v.set(player.dashDir.x * CFG.dashSpeed, 0, player.dashDir.z * CFG.dashSpeed);
   } else {
     const acc = (player.grounded ? CFG.accel : CFG.airAccel) * h;
-    const dx = mx * CFG.walk - v.x, dz = mz * CFG.walk - v.z, dl = Math.hypot(dx, dz), k = dl <= acc ? 1 : acc / dl;
+    const V = CFG.walk * player.speedK, dx = mx * V - v.x, dz = mz * V - v.z, dl = Math.hypot(dx, dz), k = dl <= acc ? 1 : acc / dl;
     v.x += dx * k; v.z += dz * k; v.y -= CFG.gravity * h;
   }
   for (const [key, idx] of [['x', 0], ['z', 2]]){

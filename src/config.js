@@ -22,4 +22,3 @@ export const CAM_MODES = [
 ];
 export const CAM_TOP = 3;
 
-export const DEFAULT_SEED = 4815;

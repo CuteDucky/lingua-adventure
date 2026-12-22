@@ -1,0 +1,6 @@
+{
+  "format": 1,
+  "sets": [
+    { "id": "a1-escape", "title": "A1 · Инструменты и действия", "packs": ["en-ru/a1-tools", "en-ru/a1-actions"] }
+  ]
+}

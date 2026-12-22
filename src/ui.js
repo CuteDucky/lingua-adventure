@@ -10,6 +10,7 @@ function set(key, value, apply){ if (shown[key] !== value){ shown[key] = value; 
 
 export function initUI(){
   on('toast', ({ text, time = 1.8 }) => { $('toast').textContent = text; $('toast').classList.add('show'); toastT = time; });
+  on('cmd:clear-toast', () => { toastT = 0; $('toast').classList.remove('show'); });
   on('vibrate', ({ pattern }) => { try { navigator.vibrate && navigator.vibrate(pattern); } catch (_) {} });
   on('cmd:help', () => $('help').classList.toggle('off'));
   on('cmd:dismiss-help', () => $('help').classList.add('off'));
@@ -37,17 +38,17 @@ async function toggleFullscreen(){
   } catch (_) { emit('toast', { text: 'Полноэкранный режим здесь недоступен' }); }
 }
 
-export function updateUI(dt, { plan, door }){
+export function updateUI(dt, { plan, door, point }){
   fps.n++; fps.t += dt;
-  if (fps.t > 0.5){ $('stats').textContent = Math.round(fps.n / fps.t) + ' fps · уровень ' + game.level.seed; fps.n = fps.t = 0; }
+  if (fps.t > 0.5){ if (game.mode === 'sandbox') $('stats').textContent = Math.round(fps.n / fps.t) + ' fps · уровень ' + game.level.seed; fps.n = fps.t = 0; }
   if (toastT > 0 && (toastT -= dt) <= 0) $('toast').classList.remove('show');
 
   const jump = !plan ? 'Прыжок' : plan.type === 'vault' ? 'Перепрыгнуть' : 'Запрыгнуть';
-  const act = !door ? '' : door.state === 'closed' ? 'Открыть' : 'Закрыть';
-  set('cam', view.mode, m => { $('hCam').textContent = '📷 ' + CAM_MODES[m].name; $('cross').classList.toggle('off', m === CAM_TOP); });
+  const act = point ? point.label : !door ? '' : door.state === 'closed' ? 'Открыть' : 'Закрыть';
+  set('cam', view.mode, m => { $('hCam').innerHTML = `📷 <span>${CAM_MODES[m].name}</span>`; $('cross').classList.toggle('off', m === CAM_TOP); });
   set('jump', jump, v => { $('bJumpL').textContent = v; $('bJump').classList.toggle('hint', !!plan); });
   set('act', act, v => { $('bAct').classList.toggle('show', !!v); if (v) $('bActL').textContent = v; });
   set('dash', Math.max(0, player.dashCD / CFG.dashCooldown).toFixed(2), v => $('bDash').style.setProperty('--cd', v));
-  set('prompt', (act && `<div><b>E</b> — ${act.toLowerCase()} дверь</div>`) + (plan ? `<div><b>Пробел</b> — ${jump.toLowerCase()}</div>` : ''),
+  set('prompt', (act && `<div><b>E</b> — ${act.toLowerCase()}${point ? '' : ' дверь'}</div>`) + (plan ? `<div><b>Пробел</b> — ${jump.toLowerCase()}</div>` : ''),
     v => { $('prompt').innerHTML = v; });
 }
