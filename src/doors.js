@@ -18,6 +18,8 @@ export function nearestDoor(){
 
 export function toggleDoor(d){
   const p = player.pos;
+  if (d.locked && player.look.kind !== 'keeper'){ emit('toast', { text: 'Дверь заперта чернилами. Выбейте её рывком!' }); return; }
+  d.locked = false;
   if (d.state === 'closed'){
     const side = d.orient === 'v' ? (p.x < d.line ? 1 : -1) : (p.z < d.line ? -1 : 1);   // открывается от игрока
     d.target = 1.75 * side; d.state = 'open'; d.box.active = false;
@@ -44,7 +46,7 @@ export function applyDoor(d, state, sign){
 
 export function breakDoor(d, dir, remote = false){
   if (d.state === 'broken' || (d.state !== 'closed' && !remote)) return;
-  d.state = 'broken'; d.box.active = false;
+  d.state = 'broken'; d.locked = false; d.box.active = false;
   const n = 8, g = CFG.gap, v = d.orient === 'v', R = Math.random;
   for (let k = 0; k < n; k++){
     const a = d.along - g/2 + (k + 0.5) / n * g, y = 0.4 + R() * 1.8;

@@ -11,9 +11,35 @@ jobs:
         with: { node-version: 22 }
       - run: npm test
       - run: npm run check-content
+  # Настоящая Windows: программа запускается, раздаёт игру и открывает себе доступ в брандмауэре
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version: stable, cache: false }
+      - run: ./server/build.sh
+        shell: bash
+      - shell: pwsh
+        run: |
+          $dir = New-Item -ItemType Directory "$env:RUNNER_TEMP/Игра для школы"
+          Copy-Item server/dist/LinguaMansion.exe $dir; $exe = Join-Path $dir 'LinguaMansion.exe'
+          Start-Process $exe -ArgumentList '-quiet'; Start-Sleep 3
+          $page = Invoke-WebRequest http://localhost:8080/ -UseBasicParsing
+          $js = Invoke-WebRequest http://localhost:8080/src/main.js -UseBasicParsing
+          if ($page.StatusCode -ne 200 -or "$($js.Headers['Content-Type'])" -notlike 'text/javascript*') { throw 'страница не раздаётся' }
+          netsh advfirewall firewall add rule name="Чужой запрет" dir=in action=block program="$exe" protocol=TCP | Out-Null
+          & $exe -allow; if ($LASTEXITCODE) { throw 'правило не добавлено' }
+          $rules = Get-NetFirewallApplicationFilter | Where-Object Program -eq $exe | Get-NetFirewallRule
+          $rules | Format-Table DisplayName, Action, Enabled, Direction
+          if (@($rules).Count -ne 1 -or $rules.Action -ne 'Allow') { throw 'ожидали одно разрешающее правило' }
+          $r = Invoke-WebRequest http://localhost:8080/allow -Method Post -Headers @{ Origin = 'http://localhost:8080' } -UseBasicParsing -SkipHttpErrorCheck
+          "кнопка на странице: $($r.StatusCode) $($r.Content)"; if ($r.StatusCode -ne 200) { throw 'кнопка не сработала' }
+          $bad = Invoke-WebRequest http://localhost:8080/allow -Method Post -Headers @{ Origin = 'http://evil.example' } -UseBasicParsing -SkipHttpErrorCheck
+          if ($bad.StatusCode -ne 403) { throw 'чужой сайт не должен открывать доступ' }
   # Программа для ноутбука: свежая сборка всегда лежит по одной и той же ссылке
   laptop:
-    needs: test
+    needs: [test, windows]
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:

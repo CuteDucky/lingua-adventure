@@ -235,3 +235,11 @@ body.lefty.touch #banner{left:auto;right:calc(12px + env(safe-area-inset-right))
 body.lefty #zl{left:auto;right:16px}body.lefty #zr{left:16px}
 #settings .row{font-size:16px}
 @media (max-width:480px){#hud .hb{padding:7px 8px;min-width:36px}}
+
+.alone{display:flex;gap:8px;margin:-4px 0 12px}.alone button{flex:1;border:0;border-radius:10px;background:#ead9b2;color:var(--ink);min-height:44px;padding:8px 12px;cursor:pointer}
+#help2{text-align:left;font-size:14px;line-height:1.4;margin-top:6px}#help2 summary{cursor:pointer;color:var(--violet);font-weight:700;padding:8px 0}#help2 ol{margin:0;padding-left:20px}#help2 li{margin-bottom:8px}
+#allowBtn{border:0;border-radius:8px;background:var(--violet);color:#fff;font-weight:700;padding:8px 12px;margin:4px 0;cursor:pointer}#allowSay{display:block;color:var(--soft)}
+#soloOpts{margin-bottom:12px}
+
+body.keeper #kitMagic::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc((1 - var(--cd,0)) * 100%);background:var(--cyan)}
+body.keeper #bMagic::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.6) calc(var(--cd,0) * 360deg),transparent 0)}

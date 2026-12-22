@@ -23,7 +23,8 @@ export function createBots(match, rnd = Math.random){
   function walk(body, net, field, speed, dt){
     const to = follow(net, field, body.pos.x, body.pos.z);
     if (!to) return false;
-    const dx = to.x - body.pos.x, dz = to.z - body.pos.z, d = Math.hypot(dx, dz) || 1, s = Math.min(d, speed * dt);
+    const dx = to.x - body.pos.x, dz = to.z - body.pos.z, d = Math.hypot(dx, dz) || 1; let s = Math.min(d, speed * dt);
+    if (body.slow) s *= 0.5;
     body.pos = { x: body.pos.x + dx / d * s, y: 0, z: body.pos.z + dz / d * s };
     body.f = Math.atan2(dx, dz);
     openNear(body.pos);
@@ -60,7 +61,7 @@ export function createBots(match, rnd = Math.random){
   function help(p, m, dt){   // проходя мимо клетки, выручает товарища
     const q = level.points.find(o => o.id === 'cage');
     if (!q || !match.captives().length || Math.hypot(p.pos.x - q.x, p.pos.z - q.z) > 9){ m.hold = 0; return false; }
-    if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) > q.r - 0.3){ const body = { pos: p.pos, f: p.f }; walk(body, nav, goals.cage, PUPIL.speed, dt); match.move(p.id, p.warp, body.pos, body.f, 0); return true; }
+    if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) > q.r - 0.3){ const body = { pos: p.pos, f: p.f, slow: match.isSlow(p) }; walk(body, nav, goals.cage, PUPIL.speed, dt); match.move(p.id, p.warp, body.pos, body.f, 0); return true; }
     match.move(p.id, p.warp, p.pos, p.f, 0);
     if ((m.hold = (m.hold ?? 0) + dt) >= q.hold){ m.hold = 0; match.rescue(p.id); }
     return true;
@@ -82,7 +83,7 @@ export function createBots(match, rnd = Math.random){
         m.goal = open.map(s => ({ id: s.id, k: busy(s.id) + rnd() * 0.5 })).sort((a, b) => a.k - b.k)[0].id;
       }
     }
-    const q = level.points.find(o => o.id === m.goal), body = { pos: p.pos, f: p.f };
+    const q = level.points.find(o => o.id === m.goal), body = { pos: p.pos, f: p.f, slow: match.isSlow(p) };
     if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) > 1.7){ walk(body, nav, goals[m.goal], PUPIL.speed, dt); match.move(p.id, p.warp, body.pos, body.f, 0); return; }
     match.move(p.id, p.warp, p.pos, p.f, 4);
     if (m.goal === 'exit'){ match.exit(p.id); return; }

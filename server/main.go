@@ -14,6 +14,7 @@ import (
 	"os/exec"
 	"path"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 )
@@ -68,7 +69,15 @@ func openBrowser(url string) {
 func main() {
 	port := flag.Int("port", 8080, "порт")
 	quiet := flag.Bool("quiet", false, "не открывать браузер")
+	allow := flag.Bool("allow", false, "открыть доступ в брандмауэре Windows (нужны права администратора)")
 	flag.Parse()
+	if *allow {
+		if err := addFirewallRule(); err != nil {
+			fmt.Println(err)
+			os.Exit(1)
+		}
+		return
+	}
 
 	root, _ := fs.Sub(site, "site")
 	var ln net.Listener
@@ -96,13 +105,31 @@ func main() {
 		return out
 	}
 
-	hub := newHub(func() []byte { b, _ := json.Marshal(map[string]any{"urls": urls()}); return b })
+	guests := &guestBook{seen: map[string]bool{}}
+	hub := newHub(func() []byte {
+		b, _ := json.Marshal(map[string]any{"urls": urls(), "seen": guests.count(), "win": runtime.GOOS == "windows"})
+		return b
+	})
 	mux := http.NewServeMux()
 	mux.HandleFunc("/ws", hub.serve)
+	mux.HandleFunc("/allow", func(w http.ResponseWriter, r *http.Request) {
+		// Только с этого ноутбука и только со страницы самой игры
+		if r.Method != http.MethodPost || !isLoopback(r.RemoteAddr) || r.Header.Get("Origin") != "http://"+r.Host {
+			http.Error(w, "нельзя", http.StatusForbidden)
+			return
+		}
+		if err := askFirewall(); err != nil {
+			http.Error(w, err.Error(), http.StatusConflict)
+		}
+	})
 	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
 		name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 		if name == "" {
 			name = "index.html"
+			if ip := remoteIP(r.RemoteAddr); !isLoopback(r.RemoteAddr) && !slices.Contains(lanAddresses(), ip) && guests.add(ip) {
+				fmt.Println("Игру открыл телефон", ip)
+				hub.refresh()
+			}
 		}
 		data, err := fs.ReadFile(root, name)
 		if err != nil {
@@ -126,6 +153,8 @@ func main() {
 	fmt.Println()
 	fmt.Println("Телефоны и ноутбук должны быть в одной сети Wi-Fi. Интернет не нужен.")
 	fmt.Println("Если Windows спросит про сеть, нажмите «Разрешить доступ», отметив и частные, и общественные сети.")
+	fmt.Println("Когда телефон откроет игру, здесь появится строка. Нет строки — телефон не дошёл до ноутбука:")
+	fmt.Println("на странице ведущего раскройте «Телефон не открывает страницу?».")
 	fmt.Println("Не закрывайте это окно до конца праздника.")
 	if !*quiet {
 		go func() { time.Sleep(400 * time.Millisecond); openBrowser(home) }()

@@ -4,7 +4,7 @@ import { iconSvg, iconByCode } from '../icons.js';
 import { STATIONS, LAYOUTS, isSafe } from '../mansion.js';
 import { SPELLS, RULES, ACCESSORIES } from './rules.js';
 import { play, speak, isMuted, setMuted } from '../sound.js';
-import { party, host, join, leave, takeSeat, leaveSeat, answer, tryExit, command, mySlot, heroOf, myself, rescue, cast, throwBook, takeSecret, drink, wear } from './session.js';
+import { party, host, join, leave, takeSeat, leaveSeat, answer, tryExit, command, mySlot, heroOf, myself, rescue, cast, throwBook, takeSecret, drink, wear, skill } from './session.js';
 
 // Экраны партии: меню, лобби ведущего, ожидание ученика, карточка книги, счёт и итог.
 const $ = id => document.getElementById(id);
@@ -43,10 +43,13 @@ export async function route(){
       await host({ code, siteUrl: siteUrl() });
       for (const [k, v] of Object.entries(store.get('la-host', {}))) if (k !== 'bots') command.option(k, v);
       renderHost(); show('lobby');
-    } else if (h === '#solo'){ await host({ solo: true }); show('brief'); }
+    } else if (h === '#solo'){ await host({ solo: true }); drawBrief(); show('brief'); }
     else { leave(); emit('menu', {}); show('home'); }
   } catch (e) { console.error(e); leave(); emit('menu', {}); show('home'); toast('Не удалось загрузить задания. Проверьте интернет и обновите страницу.', 6); }
 }
+
+// ---------- одиночная игра
+function drawBrief(){ const o = party.match.options; html('soloOpts', seg('patrols', 'Призраки', [[0, 'нет'], [1, '1'], [2, '2']], o.patrols) + seg('hearts', 'Сердец', [1, 2, 3].map(n => [n, n]), o.hearts) + seg('minutes', 'Минут', [6, 10, 20].map(n => [n, n]), o.minutes)); }
 
 // ---------- ведущий
 const seg = (key, label, items, value, hint = '') => `<div class="row"><span>${label}${hint && `<small>${hint}</small>`}</span><div class="seg" role="group" aria-label="${label}">` +
@@ -68,7 +71,8 @@ function renderHost(){
   $('hostCode').textContent = party.code; $('hostUrl').textContent = (party.joinUrl ?? '').replace(/^https?:\/\//, '').replace(/#.*/, '');
   const ok = party.online > 0;
   $('hostNet').className = 'net ' + (party.replaced ? 'bad' : ok ? 'good' : 'wait');
-  $('hostNet').textContent = party.replaced ? 'Партия открыта в другом окне. Закройте лишнее и обновите страницу.' : !ok ? 'Соединяемся…' : party.urls ? 'Игра идёт через этот ноутбук. Телефоны должны быть в той же сети Wi-Fi.' : 'На связи. Телефонам нужен любой интернет.';
+  $('hostNet').textContent = party.replaced ? 'Партия открыта в другом окне. Закройте лишнее и обновите страницу.' : !ok ? 'Соединяемся…' : party.urls ? `Игра идёт через этот ноутбук. Телефонов открыло страницу: ${party.seen ?? 0}.` : 'На связи. Телефонам нужен любой интернет.';
+  $('help2').hidden = !party.urls; $('allowBtn').hidden = !party.win;
   const o = M.options, pl = v?.pl ?? [];
   html('seats', Array.from({ length: o.max }, (_, s) => {
     const p = pl.find(q => q.s === s), h = heroOf(s);
@@ -83,7 +87,7 @@ function renderHost(){
     + (max > 1 ? seg('pairs', 'Слов на книгу', Array.from({ length: Math.min(4, max) }, (_, i) => [i + 1, i + 1]), o.pairs) : '')
     + seg('hearts', 'Сердец у ученика', [1, 2, 3].map(n => [n, n]), o.hearts)
     + `<div class="row"><span>Мебель</span><div class="lays">${LAYOUTS.map((r, i) => `<button data-lay="${i}">${r.room}: <b>${o.layout[i]}</b></button>`).join('')}<button data-lay="mix">Перемешать</button></div></div>`
-    + seg('role', 'Вы играете за', [['keeper', 'Хранителя'], ['watch', 'наблюдателя']], o.role) + chase(o)
+    + seg('role', 'Вы играете за', [['keeper', 'Хранителя'], ['watch', 'наблюдателя']], o.role) + seg('skills', 'Умения Хранителя', [[true, 'есть'], [false, 'нет']], o.skills) + chase(o)
     + seg('bots', 'Ученики-боты', [0, 1, 2, 3, 4].map(n => [n, n || 'нет']), o.bots, 'для репетиции'));
 }
 function renderPanel(){
@@ -212,6 +216,7 @@ function renderHud(){
   else if (play && party.role !== 'host' && me?.o) b = `<b>Вы на свободе!</b> Вас не видно, но карту видно вам: подсказывайте голосом. Вышли ${out} из ${team.length}.`;
   else if (play && party.role !== 'host' && !left) b = '<b>Печати сняты! Выйти должны все: бегите к парадной двери в зале.</b>';
   else if (play && party.role !== 'host' && me?.bn === 1) b = 'Вы заслужили зелье! Попросите его в лавке, в зале.';
+  else if (party.role === 'host' && v.ph === 'lobby' && !shown('lobby') && !shown('settings')) b = 'Прогулка по особняку. <b>Tab</b> — вернуться в лобби.';
   if (card) b = '';
   if ($('banner').dataset.t !== b){ $('banner').dataset.t = b; $('banner').innerHTML = b; $('banner').classList.toggle('on', !!b); const u = $('unseat'); if (u) u.onclick = leaveSeat; const w = $('wear'); if (w) w.onclick = () => { const n = ((myself()?.ac ?? 0) + 1) % ACCESSORIES.length; store.set('la-wear', n); wear(n); }; }
 }
@@ -219,6 +224,15 @@ function renderHud(){
 const kitShown = {};
 function kit(key, value, apply){ if (kitShown[key] !== value){ kitShown[key] = value; apply(value); } }
 function updateKit(){
+  const K = party.skill;
+  kit('keeper', !!K, v => { document.body.classList.toggle('keeper', v); if (v){ html('kitThrow', '<kbd>ЛКМ</kbd> Тс-с!'); html('bAttackL', 'Тс-с!'); } else { html('kitThrow', '<kbd>ЛКМ</kbd> Бросить книгу'); html('bAttackL', 'Бросить'); } kitShown.magic = null; });
+  if (K){
+    kit('on', true, v => document.body.classList.toggle('kit', v));
+    kit('reload', K.hush.toFixed(2), v => { $('bAttack').style.setProperty('--cd', v); $('kitThrow').style.setProperty('--cd', v); });
+    kit('magic', K.lock.toFixed(2), v => { html('bMagicL', 'Запереть'); html('kitMagic', '<kbd>Q</kbd> Запереть дверь'); for (const id of ['bMagic', 'kitMagic']){ $(id).style.setProperty('--cd', v); $(id).classList.remove('ready', 'dim'); } });
+    kit('fx', party.fx ?? 0, v => { $('pages').className = v & 2 ? 'ice' : v & 1 ? 'on' : ''; });
+    return;
+  }
   const me = myself(), on = party.view?.ph === 'play' && !!me && !me.j && !me.o, wait = Math.max(0, (player.reloadAt - performance.now()) / 1000 / RULES.reload);
   kit('on', on, v => document.body.classList.toggle('kit', v));
   kit('reload', wait.toFixed(2), v => { $('bAttack').style.setProperty('--cd', v); $('kitThrow').style.setProperty('--cd', v); });
@@ -273,8 +287,10 @@ function onView({ view: v, was }){
 function onEvent(m){
   const me = mySlot(), who = m.s === undefined ? '' : heroOf(m.s).name, mine = me !== null && m.s === me, playing = party.role !== 'client' || me !== null;
   if (!playing) return;
-  if (m.e === 'start'){ play('start'); toast(party.role === 'host' ? 'Часы пошли. Удачной охоты!' : 'Часы пошли! Верните три слова в книги.', 3); }
+  if (m.e === 'start'){ play('start'); toast(party.role === 'host' ? (party.match.options.role === 'keeper' ? (party.match.options.skills ? 'Ловите касанием! ЛКМ — «Тс-с!», Q — запереть дверь.' : 'Часы пошли. Ловите касанием!') : 'Часы пошли!') : 'Часы пошли! Верните три слова в книги.', 3); }
   else if (m.e === 'caught'){ if (mine){ play('caught'); emit('vibrate', { pattern: [60, 40, 60] }); } toast(mine ? 'Вас поймали! Напишите слово, чтобы выбраться.' : party.role === 'host' ? `${who} в книге!` : `${who} в клетке. TEAM UP!`, 2.5); }
+  else if (m.e === 'hush'){ play('shush'); if (m.hit.includes(me)){ emit('vibrate', { pattern: 60 }); toast('«Тс-с!» Вы бежите медленнее'); } else if (party.role === 'host' && m.hit.length) toast(`Шикнули: ${m.hit.map(q => heroOf(q).name).join(', ')}`); }
+  else if (m.e === 'lock'){ play('door'); if (party.role !== 'host') toast('Хранитель запер дверь. Её можно выбить рывком!', 2.5); else toast('Дверь заперта на 8 секунд'); }
   else if (m.e === 'hurt'){ if (mine){ play('caught'); emit('vibrate', { pattern: 80 }); toast(`Минус сердце! Осталось ${m.h}. 5 секунд защиты.`, 2.5); } else if (party.role === 'host') toast(`${who} теряет сердце`); }
   else if (m.e === 'out'){ play('solved'); toast(mine ? 'Вы вышли! Помогайте голосом.' : `${who} на свободе!`, 2.5); }
   else if (m.e === 'boon'){ if (mine){ play('allsolved'); toast('Право на зелье! Лавка — в зале.', 3); } else toast(`${who}: ${m.how === 'secret' ? 'золотая закладка' : 'трудная страница'}!`); }
@@ -286,7 +302,7 @@ function onEvent(m){
   else if (m.e === 'step' && !mine) toast(`${who}: слово написано`);
   else if (m.e === 'solved'){ play('solved'); toast(`${station(m.id).title}: печать снята!`, 2.5); }
   else if (m.e === 'allsolved'){ play('allsolved'); toast(party.role === 'host' ? 'Все печати сняты: ученики бегут к выходу!' : 'Дверь открыта! Выйти должны все!', 4); }
-  else if (m.e === 'join' && party.role === 'host') play('join');
+  else if (m.e === 'join' && party.role === 'host'){ play('join'); if (!shown('lobby')) toast(`${who} занимает место`); }
 }
 
 export function initPartyUI(sandbox){
@@ -318,8 +334,13 @@ export function initPartyUI(sandbox){
     else if (b.dataset.i) choose(+b.dataset.i); else if (b.id === 'sendWord') sendWord(); else if (b.id === 'askWord'){ card.show = true; renderCard(); }
   });
   $('cardBody').addEventListener('pointerdown', e => { const k = e.target.closest('[data-k]'); if (k){ e.preventDefault(); typeKey(k.dataset.k); } });
-  on('throw', shot => { if (game.mode !== 'party' || party.role === 'host') return; if (throwBook(shot) === 'book') toast('Рядом с книгой бросать нельзя'); });
+  on('throw', shot => {
+    if (game.mode !== 'party') return;
+    if (party.role === 'host'){ skill.hush(); return; }
+    if (throwBook(shot) === 'book') toast('Рядом с книгой бросать нельзя');
+  });
   on('magic', () => {
+    if (party.role === 'host'){ if (party.skill && !party.skill.lock && skill.lock() === null) toast('Рядом нет двери, которую можно запереть'); return; }
     const me = myself(); if (game.mode !== 'party' || !me || me.j || me.o || party.view.ph !== 'play') return;
     if (me.m === 'armed') toast('Мороз уже в книге. Бросайте!');
     else if (me.m) cast();
@@ -335,9 +356,17 @@ export function initPartyUI(sandbox){
     const l = e.target.closest('[data-lay]'); if (l){ const now = [...party.match.options.layout]; if (l.dataset.lay === 'mix') now.forEach((_, i) => { now[i] = Math.random() < 0.5 ? 'A' : 'B'; }); else now[l.dataset.lay] = now[l.dataset.lay] === 'A' ? 'B' : 'A'; setOption('layout', now.join('')); }
   });
   $('panel').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ setOption(o.dataset.opt, JSON.parse(o.dataset.val)); renderPanel(); } });
+  $('soloOpts').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ command.option(o.dataset.opt, JSON.parse(o.dataset.val)); drawBrief(); } });
   $('startBtn').onclick = () => { if (command.start()) emit('cmd:lock'); };
+  $('strollBtn').onclick = () => { show(null); emit('cmd:lock'); renderHud(); };
+  $('allowBtn').onclick = async () => {
+    const say = t => { $('allowSay').textContent = t; }; say('Ответьте на вопрос Windows…');
+    try { const r = await fetch('/allow', { method: 'POST' }); say(r.ok ? 'Доступ открыт. Попробуйте на телефоне ещё раз.' : await r.text()); } catch (_) { say('Программа не отвечает. Проверьте, открыто ли её окно.'); }
+  };
   $('newCode').onclick = () => { store.set('la-code', newCode()); route(); };
-  const panel = () => { if (party.role !== 'host' || party.view?.ph !== 'play') return; if (shown('panel')){ show(null); emit('cmd:lock'); } else { show('panel'); renderPanel(); } };
+  const panel = () => {
+    if (party.role === 'host' && party.view?.ph === 'lobby'){ show('lobby'); renderHud(); renderHost(); return; }   // конец прогулки
+    if (party.role !== 'host' || party.view?.ph !== 'play') return; if (shown('panel')){ show(null); emit('cmd:lock'); } else { show('panel'); renderPanel(); } };
   $('panelBtn').onclick = panel; on('cmd:panel', panel);
   $('panelClose').onclick = () => { show(null); emit('cmd:lock'); };
   $('stopBtn').onclick = () => { if (stopArmed){ stopArmed = 0; $('stopBtn').textContent = 'Завершить партию'; command.stop(); } else { stopArmed = Date.now(); $('stopBtn').textContent = 'Точно завершить?'; } };

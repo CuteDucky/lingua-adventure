@@ -154,6 +154,18 @@ func (h *hub) serve(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Повторяет приветствие страницам на самом ноутбуке: в нём число телефонов, открывших игру
+func (h *hub) refresh() {
+	b := frame(1, append([]byte("$hello\n"), h.hello()...))
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	for c := range h.clients {
+		if isLoopback(c.conn.RemoteAddr().String()) {
+			c.push(b, false)
+		}
+	}
+}
+
 func (c *client) push(b []byte, droppable bool) {
 	if droppable && len(c.out) > 24 { // телефон не успевает: положение игроков устареет, пропускаем
 		return

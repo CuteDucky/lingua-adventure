@@ -155,6 +155,21 @@ test('бросок: замедление, неуязвимость, переза
   M.wait(3); M.at('a', 'lock'); assert.equal(toss('a'), false);
 });
 
+test('умения Хранителя: «Тс-с!» только вперёд, не сквозь стены и не в укрытии', () => {
+  const M = table(); for (const id of ['a', 'b', 'c']) M.join(id); M.start(); const k = M.keeper; k.pos = { x: 0, y: 0, z: -5 };
+  M.go('a', 1, -8.5); M.go('b', 0.5, -1); M.go('c', 0, 12);   // спереди, сзади, в зале
+  assert.ok(M.hush(k, Math.PI)); assert.ok(M.isSlow(M.p('a'))); assert.ok(!M.isSlow(M.p('b'))); assert.ok(!M.isSlow(M.p('c'))); assert.equal(M.hush(k, 0), false, 'перезарядка');
+  M.wait(1.7); assert.ok(!M.isSlow(M.p('a'))); M.go('a', 0, -11.8); k.pos = { x: 0, y: 0, z: -9 }; M.wait(6.5); M.go('a', 0, -11.8); assert.ok(M.hush(k, Math.PI)); assert.ok(!M.isSlow(M.p('a')), 'за закрытой дверью тихо');
+  M.options.skills = false; M.wait(9); assert.equal(M.hush(k, 0), false);
+});
+
+test('умения Хранителя: запертая дверь держится 8 секунд, замороженный бессилен', () => {
+  const M = table(); M.join('a'); M.start(); const k = M.keeper; k.pos = { x: 0, y: 0, z: -9 }; const d = M.level.doors.find(q => q.center.x === 0);
+  d.state = 'open'; d.box.active = false; assert.ok(M.lockDoor(k)); assert.ok(d.locked); assert.equal(d.state, 'closed'); assert.equal(M.lockDoor(k), false, 'перезарядка');
+  M.wait(7.8); assert.ok(d.locked); M.wait(0.4); assert.ok(!d.locked); M.wait(6.5); k.pos = { x: 0, y: 0, z: 1.5 }; assert.equal(M.lockDoor(k), null, 'рядом дверей нет');
+  k.pos = { x: 0, y: 0, z: -9 }; k.fx = { kind: 'freeze', until: M.clock + 1 }; assert.equal(M.lockDoor(k), false); assert.equal(M.hush(k, 0), false);
+});
+
 test('магия: только в укрытии, два заряда, щит, мороз, ошибка и поимка не тратят', () => {
   const M = table(); M.join('a'); M.start(); const p = M.p('a'), k = M.keeper;
   M.go('a', 0, -9); assert.equal(M.try('a', 'magic', 'shield').res, 'no'); M.go('a', 0, 12);

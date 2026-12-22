@@ -5,7 +5,7 @@ import { makeTasks, pairsAvailable, cageTasks, orderTasks, normalize } from './c
 
 // Правила партии (docs/DESIGN.md). Работают только у ведущего: он решает, кто пойман, что отвечено и кто победил.
 // Чистая логика: ни страницы, ни сети, ни часов — время приходит в tick(dt).
-export const DEFAULTS = { minutes: 6, max: 4, pairs: 1, set: null, keeperSpeed: 0.95, patrols: 0, bots: 0, role: 'keeper', layout: 'AAA', hearts: 3 };
+export const DEFAULTS = { minutes: 6, max: 4, pairs: 1, set: null, keeperSpeed: 0.95, patrols: 0, bots: 0, role: 'keeper', layout: 'AAA', hearts: 3, skills: true };
 export const RULES = {
   maxHearts: 3, heartsBack: 1,                   // предел сердец и сколько даёт освобождение из книги
   protect: 5, tagR: 1.3, useSlack: 2, awayAfter: 4, dropAfter: 120,
@@ -13,6 +13,8 @@ export const RULES = {
   reload: 3, throwV: 17, throwG: 7, hitR: 0.7,   // бросок книги
   slow: 1, freeze: 1.5, immune: 4,               // секунды: замедление, заморозка, неуязвимость после них
   charges: 2, shield: 3,                         // магия
+  hush: { reach: 7, cos: 0.77, slow: 1.6, wait: 8 },   // «Тс-с!» Хранителя: дальность, конус ~40°, замедление, перезарядка (с)
+  lock: { reach: 5, last: 8, wait: 14 },               // чернильная печать на дверь
 };
 export const SPELLS = {
   shield: { pic: 'shield', hint: 'Щит: 3 секунды вас нельзя поймать' },
@@ -35,7 +37,7 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
   const all = () => [...M.players.values()];
   const put = (p, s) => { p.warp++; p.pos = { x: s.x, y: s.y ?? 0, z: s.z }; p.f = s.yaw ?? 0; p.busy = false; };
   const toHall = p => put(p, level.spawns[p.slot % level.spawns.length]);
-  const fresh = p => Object.assign(p, { stats: freshStats(), safeUntil: 0, last: null, cage: null, out: false, hp: M.options.hearts, boon: 0, riddle: null, charges: RULES.charges, spell: null, armed: false, reloadAt: 0, tries: {} });
+  const fresh = p => Object.assign(p, { stats: freshStats(), safeUntil: 0, last: null, cage: null, out: false, hp: M.options.hearts, boon: 0, riddle: null, slowUntil: 0, charges: RULES.charges, spell: null, armed: false, reloadAt: 0, tries: {} });
 
   M.pairsMax = () => pairsAvailable(setOf(), ids);
   M.solved = () => M.stations.filter(s => s.done >= s.steps.length).length;
@@ -71,7 +73,8 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     M.stations = ids.map((id, i) => ({ id, steps: tasks[i], done: 0, by: [] })); M.cagePool = cageTasks(setOf(), ids); M.riddles = orderTasks(setOf());
     M.round++; M.left = M.options.minutes * 60; M.result = null; M.phase = 'play'; M.shots = []; M.outOrder = [];
     for (const p of all()){ fresh(p); toHall(p); }
-    for (const c of M.catchers){ c.fx = null; c.immuneUntil = 0; }
+    for (const c of M.catchers){ c.fx = null; c.immuneUntil = 0; c.hushAt = c.lockAt = 0; }
+    for (const d of level.doors) d.locked = false;
     onEvent('start', {});
     return true;
   };
@@ -211,6 +214,31 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
   M.speedOf = c => ({ slow: 0.5, freeze: 0 }[M.fxOf(c)] ?? 1);
   M.isImmune = c => !M.fxOf(c) && M.clock < (c.immuneUntil ?? 0);
 
+  // ---------- умения Хранителя: k — его запись в catchers, f — куда смотрит
+  M.closeDoor = d => { d.state = 'closed'; d.box.active = true; d.target = 0; };
+  const able = k => M.phase === 'play' && M.options.skills && !M.fxOf(k);
+  // «Тс-с!»: ученики перед ним шикнуты и бегут вдвое медленнее. Стены, укрытия и защита спасают.
+  M.hush = (k, f) => {
+    if (!able(k) || M.clock < (k.hushAt ?? 0)) return false;
+    k.hushAt = M.clock + RULES.hush.wait; const hit = [];
+    for (const p of all()){
+      const dx = p.pos.x - k.pos.x, dz = p.pos.z - k.pos.z, d = Math.hypot(dx, dz) || 0.01;
+      if (!M.catchable(p) || d > RULES.hush.reach || (d > 1 && (dx * Math.sin(f) + dz * Math.cos(f)) / d < RULES.hush.cos)) continue;
+      if (raycastIn(level, { x: k.pos.x, y: k.pos.y + 1, z: k.pos.z }, { x: dx / d, y: 0, z: dz / d }, d) < d - 0.01) continue;
+      p.slowUntil = M.clock + RULES.hush.slow; hit.push(p.slot);
+    }
+    onEvent('hush', { at: k.pos, f, hit }); return true;
+  };
+  // Запирает ближайшую дверь: рукой ученик её не откроет, но рывком выбьет
+  M.lockDoor = k => {
+    if (!able(k) || M.clock < (k.lockAt ?? 0)) return false;
+    const d = level.doors.filter(q => q.state !== 'broken' && !q.locked).map(q => ({ q, r: Math.hypot(q.center.x - k.pos.x, q.center.z - k.pos.z) })).filter(o => o.r < RULES.lock.reach).sort((a, b) => a.r - b.r)[0]?.q;
+    if (!d) return null;
+    k.lockAt = M.clock + RULES.lock.wait; M.closeDoor(d); d.locked = true; d.lockUntil = M.clock + RULES.lock.last;
+    onEvent('lock', { door: d }); return true;
+  };
+  M.isSlow = p => M.clock < p.slowUntil;
+
   M.isProtected = p => M.clock < p.safeUntil;
   // Можно ли поймать: на свободе, не в безопасной зоне, без защиты, на связи
   M.catchable = p => M.phase === 'play' && !p.away && !p.cage && !p.out && !M.isProtected(p) && !isSafe(level, p.pos.x, p.pos.z);
@@ -227,6 +255,7 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     M.left -= dt;
     if (M.left <= 0){ M.left = 0; finish(); return; }   // при нуле решают часы
     for (const p of M.captives()) if (M.clock >= p.cage.until) release(p, 'time');
+    for (const d of level.doors) if (d.locked && (d.state !== 'closed' || M.clock >= d.lockUntil)) d.locked = false;
     stepShots(dt);
     for (const c of M.catchers) if (M.fxOf(c) !== 'freeze') for (const p of M.players.values()){
       if (!M.catchable(p)) continue;

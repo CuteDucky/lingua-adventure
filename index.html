@@ -34,7 +34,7 @@
   <div class="btn" id="bAct" data-b="interact"><i>✋</i><span id="bActL">Открыть</span></div>
   <div class="btn" id="bDash" data-b="dash"><i>💨</i>Рывок</div>
   <div class="btn" id="bJump" data-b="jump"><i>⤴</i><span id="bJumpL">Прыжок</span></div>
-  <div class="btn" id="bAttack" data-b="attack"><i>◆</i><span class="t1">Атака</span><span class="t2">Бросить</span></div>
+  <div class="btn" id="bAttack" data-b="attack"><i>◆</i><span class="t1">Атака</span><span class="t2" id="bAttackL">Бросить</span></div>
   <div class="btn" id="bMagic" data-b="magic"><i>✦</i><span id="bMagicL">Магия</span></div>
 </div>
 
@@ -46,6 +46,7 @@
   <div class="pc free"><kbd>ЛКМ</kbd> — кубик · <kbd>N</kbd> — новый лабиринт · <kbd>H</kbd> — эта подсказка</div>
   <div class="ph">Левая половина экрана — движение, правая — камера. Кнопки справа: прыжок, рывок и действие рядом с дверью или книгой.</div>
   <div class="pc goal"><kbd>ЛКМ</kbd> — бросить книгу в Хранителя · <kbd>Q</kbd> — магия · удерживайте <kbd>E</kbd> у клетки, чтобы спасти товарища</div>
+  <div class="pc goal">Хранителю: ловите касанием, <kbd>ЛКМ</kbd> — «Тс-с!» замедляет учеников впереди, <kbd>Q</kbd> — запереть ближайшую дверь, <kbd>Tab</kbd> — панель ведущего.</div>
   <div class="ph goal">«Бросить» замедлит Хранителя, «Магия» готовится в зале или у книг. У клетки удерживайте «Спасти».</div>
   <div class="goal">Идите по цветным дорожкам к трём книгам: напишите предмет, выберите действие. В зале и у книг вас не поймают. У каждого три сердца; без сердец попадёте в книгу. За золотую закладку или трудную страницу положено зелье из лавки. Когда печати сняты, выйти должны все.</div>
   <div class="close">Нажмите в любом месте, чтобы закрыть</div>
@@ -74,8 +75,13 @@
 
 <section id="lobby" class="screen">
   <div class="sheet wide scroll">
-    <div class="invite"><div id="qr"></div><p class="code" id="hostCode"></p><p id="hostUrl"></p><p id="hostNet" class="net"></p><button class="link" id="newCode">Сменить код</button></div>
-    <div><h2>Команда</h2><ul id="seats" class="people"></ul><button class="main" id="startBtn">Ждём учеников</button><div id="hostOpts"></div></div>
+    <div class="invite"><div id="qr"></div><p class="code" id="hostCode"></p><p id="hostUrl"></p><p id="hostNet" class="net"></p><button class="link" id="newCode">Сменить код</button>
+      <details id="help2" hidden><summary>Телефон не открывает страницу?</summary>
+        <ol><li>Подключите телефон к той же сети Wi-Fi, что и ноутбук. Мобильный интернет и VPN на телефоне выключите.</li>
+        <li>Windows могла закрыть доступ. <button id="allowBtn" hidden>Открыть доступ</button> <span id="allowSay" role="status"></span></li>
+        <li>Не помогло, но есть интернет? Проводите партию на странице cuteducky.github.io/lingua-adventure</li></ol></details></div>
+    <div><h2>Команда</h2><ul id="seats" class="people"></ul><button class="main" id="startBtn">Ждём учеников</button>
+      <div class="alone"><button id="strollBtn">Пройтись по карте</button><button data-go="#solo">Сыграть одному</button></div><div id="hostOpts"></div></div>
   </div>
 </section>
 
@@ -93,7 +99,7 @@
 </section>
 
 <section id="brief" class="screen">
-  <div class="sheet small"><h2>Побег на одном устройстве</h2><p>Идите по цветным дорожкам к трём книгам. Если призрак вас коснётся, вы вернётесь в зал. Можно передавать устройство по очереди.</p>
+  <div class="sheet small"><h2>Побег на одном устройстве</h2><p>Идите по цветным дорожкам к трём книгам. Если призрак вас коснётся, вы вернётесь в зал. Можно передавать устройство по очереди. Чтобы спокойно изучить карту, уберите призрака.</p><div id="soloOpts"></div>
     <button class="main" id="soloStart">Начать</button><button class="link" data-go="#menu">Назад</button></div>
 </section>
 
