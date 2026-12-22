@@ -1,0 +1,10 @@
+{
+  "name": "lingua-adventure",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-reporter=spec tests/*.test.mjs",
+    "check-content": "node tools/check-content.mjs",
+    "serve": "python3 -m http.server 8000"
+  }
+}

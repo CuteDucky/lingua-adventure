@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "a1-food",
+  "language": "en",
+  "native": "ru",
+  "level": "A1",
+  "topic": "Еда (образец формата)",
+  "items": [
+    { "id": "apple", "text": "apple", "translation": "яблоко", "tags": ["noun", "fruit"] },
+    { "id": "bread", "text": "bread", "translation": "хлеб", "tags": ["noun", "uncountable"] },
+    { "id": "egg", "text": "egg", "translation": "яйцо", "tags": ["noun"] }
+  ],
+  "questions": [
+    { "id": "article-apple", "prompt": "I eat ___ apple every day.", "options": ["a", "an"], "answer": 1, "hint": "apple начинается с гласного звука", "tags": ["articles"] },
+    { "id": "like-third-person", "prompt": "She ___ eggs.", "options": ["like", "likes"], "answer": 1, "hint": "He / she / it: глагол получает -s", "tags": ["present-simple"] }
+  ]
+}
