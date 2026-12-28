@@ -1,6 +1,21 @@
 {
   "format": 1,
   "sets": [
-    { "id": "a1-escape", "title": "A1 · Инструменты и действия", "packs": ["en-ru/a1-tools", "en-ru/a1-actions"] }
+    {
+      "id": "a1-escape",
+      "title": "A1–A2 · Инструменты и действия",
+      "packs": [
+        "en-ru/a1-tools",
+        "en-ru/a1-actions"
+      ]
+    },
+    {
+      "id": "b1-secrets",
+      "title": "B1 · Находки и фразовые глаголы",
+      "packs": [
+        "en-ru/b1-tools",
+        "en-ru/b1-actions"
+      ]
+    }
   ]
 }

@@ -5,7 +5,7 @@ import { makeTasks, pairsAvailable, cageTasks, orderTasks, normalize } from './c
 
 // Правила партии (docs/DESIGN.md). Работают только у ведущего: он решает, кто пойман, что отвечено и кто победил.
 // Чистая логика: ни страницы, ни сети, ни часов — время приходит в tick(dt).
-export const DEFAULTS = { minutes: 6, max: 4, pairs: 1, set: null, keeperSpeed: 0.95, patrols: 0, bots: 0, role: 'keeper', layout: 'AAA', hearts: 3, skills: true };
+export const DEFAULTS = { minutes: 6, max: 4, pairs: 3, set: null, keeperSpeed: 0.95, patrols: 0, bots: 0, role: 'keeper', layout: 'AAA', hearts: 3, skills: true };
 export const RULES = {
   maxHearts: 3, heartsBack: 1,                   // предел сердец и сколько даёт освобождение из книги
   protect: 5, tagR: 1.3, useSlack: 2, awayAfter: 4, dropAfter: 120,

@@ -14,7 +14,9 @@ import { update } from '../src/simulation.js';
 import { teleport, probeParkour } from '../src/player.js';
 
 const read = p => JSON.parse(readFileSync(new URL('../content/' + p, import.meta.url)));
-const SETS = read('party.json').sets.map(s => ({ ...s, packs: s.packs.map(p => read(p + '.json')) }));
+const ALL = read('party.json').sets.map(s => ({ ...s, packs: s.packs.map(p => read(p + '.json')) }));
+// Для проверки правил хватит одной пары на книгу
+const SETS = ALL.map(s => ({ ...s, packs: s.packs.map(p => ({ ...p, questions: ['lock', 'cable', 'panel'].map(t => p.questions.find(q => q.tags.includes(t))) })) }));
 
 function table(options = {}){
   const log = [], M = createMatch({ level: buildMansion(), sets: SETS, rnd: mulberry32(5), onEvent: (t, d) => log.push([t, d]) });
@@ -188,6 +190,15 @@ test('места: лимит, возврат после блокировки э�
   const b = M.join('b'); assert.equal(b.slot, slot); assert.equal(b.away, false); assert.equal(b.charges, 1); assert.equal(M.solved(), 1);
   M.stop(); assert.equal(M.result.winner, 'stopped'); M.toLobby(true); assert.equal(M.players.size, 1);
   M.toLobby(false); assert.equal(M.players.size, 0); assert.ok(M.join('d')); assert.ok(M.start()); assert.equal(M.solved(), 0); assert.equal(M.round, 2); assert.equal(M.p('d').charges, 2);
+});
+
+test('настоящие наборы: любая книга проходится до конца при любом числе пар', () => {
+  for (const set of ALL) for (let pairs = 1; pairs <= 4; pairs++) for (let seed = 1; seed <= 5; seed++){
+    const M = createMatch({ sets: ALL, rnd: mulberry32(seed) }); M.setOption('set', set.id); M.setOption('pairs', pairs); M.join('a'); M.start(); let n = 0;
+    for (const st of STATIONS){ const s = M.stations.find(q => q.id === st.id), q = M.level.points.find(o => o.id === st.id); M.move('a', M.players.get('a').warp, { x: q.x + 1, y: 0, z: q.z }, 0, 0);
+      while (s.done < s.steps.length){ const t = s.steps[s.done]; assert.equal(M.answer('a', 'q' + ++n, st.id, s.done, t.kind === 'type' ? t.word : t.answer).res, 'ok'); } }
+    assert.ok(M.allSolved()); assert.ok(M.riddles.length > 0);
+  }
 });
 
 test('две партии подряд ботами: без сбоев и без ручной очистки', () => {

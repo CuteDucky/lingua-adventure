@@ -15,6 +15,33 @@
       ]
     },
     {
+      "id": "book",
+      "text": "book",
+      "translation": "книга",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "📖"
+    },
+    {
+      "id": "pencil",
+      "text": "pencil",
+      "translation": "карандаш",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "✏️"
+    },
+    {
+      "id": "clock",
+      "text": "clock",
+      "translation": "часы",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "⏰"
+    },
+    {
       "id": "scissors",
       "text": "scissors",
       "translation": "ножницы",
@@ -23,7 +50,31 @@
       ]
     },
     {
-      "id": "torch", "text": "torch", "translation": "фонарик (брит.)", "tags": ["panel"]
+      "id": "hammer",
+      "text": "hammer",
+      "translation": "молоток",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🔨"
+    },
+    {
+      "id": "box",
+      "text": "box",
+      "translation": "коробка",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "📦"
+    },
+    {
+      "id": "battery",
+      "text": "battery",
+      "translation": "батарейка",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🔋"
     },
     {
       "id": "flashlight",
@@ -32,16 +83,61 @@
       "tags": [
         "panel"
       ]
+    },
+    {
+      "id": "bell",
+      "text": "bell",
+      "translation": "колокольчик",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "🔔"
+    },
+    {
+      "id": "umbrella",
+      "text": "umbrella",
+      "translation": "зонт",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "☂️"
+    },
+    {
+      "id": "candle",
+      "text": "candle",
+      "translation": "свеча",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "🕯️"
+    },
+    {
+      "id": "torch",
+      "text": "torch",
+      "translation": "фонарик (брит.)",
+      "tags": [
+        "panel",
+        "flashlight"
+      ]
+    },
+    {
+      "id": "alarm-clock",
+      "text": "alarm clock",
+      "translation": "будильник",
+      "tags": [
+        "lock",
+        "clock"
+      ]
     }
   ],
   "questions": [
     {
-      "id": "tools-lock",
+      "id": "a1-t-key",
       "prompt": "Чем отпереть замок?",
       "options": [
         "key",
-        "scissors",
-        "flashlight"
+        "book",
+        "pencil"
       ],
       "answer": 0,
       "hint": "У него есть зубцы.",
@@ -50,29 +146,155 @@
       ]
     },
     {
-      "id": "tools-cable",
+      "id": "a1-t-book",
+      "prompt": "Что читают?",
+      "options": [
+        "book",
+        "key",
+        "pencil"
+      ],
+      "answer": 0,
+      "hint": "У неё есть страницы.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a1-t-pencil",
+      "prompt": "Чем рисуют и пишут?",
+      "options": [
+        "pencil",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "Он деревянный, его точат.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a1-t-clock",
+      "prompt": "Что показывает время?",
+      "options": [
+        "clock",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "Две стрелки и двенадцать цифр.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a1-t-scissors",
       "prompt": "Чем перерезать тонкий шнур?",
       "options": [
-        "key",
         "scissors",
-        "flashlight"
+        "key",
+        "book"
       ],
-      "answer": 1,
+      "answer": 0,
       "hint": "Два кольца и два лезвия.",
       "tags": [
         "cable"
       ]
     },
     {
-      "id": "tools-panel",
+      "id": "a1-t-hammer",
+      "prompt": "Чем забивают гвозди?",
+      "options": [
+        "hammer",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "Тяжёлая голова и длинная ручка.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a1-t-box",
+      "prompt": "Куда складывают вещи?",
+      "options": [
+        "box",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "Она бывает из картона.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a1-t-battery",
+      "prompt": "Без чего не работает пульт?",
+      "options": [
+        "battery",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "У неё есть плюс и минус.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a1-t-flashlight",
       "prompt": "Чем осветить тёмную панель?",
       "options": [
+        "flashlight",
         "key",
-        "scissors",
-        "flashlight"
+        "book"
       ],
-      "answer": 2,
+      "answer": 0,
       "hint": "Внутри есть лампа и батарейки.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a1-t-bell",
+      "prompt": "Что звенит, когда его качают?",
+      "options": [
+        "bell",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "Он висит на двери или на ёлке.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a1-t-umbrella",
+      "prompt": "Что спасает от дождя?",
+      "options": [
+        "umbrella",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "Его раскрывают над головой.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a1-t-candle",
+      "prompt": "Что светит без электричества?",
+      "options": [
+        "candle",
+        "key",
+        "book"
+      ],
+      "answer": 0,
+      "hint": "Она из воска, её ставят на торт.",
       "tags": [
         "panel"
       ]

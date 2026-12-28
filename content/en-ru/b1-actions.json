@@ -1,0 +1,210 @@
+{
+  "format": 1,
+  "id": "b1-actions",
+  "language": "en",
+  "native": "ru",
+  "level": "B1",
+  "topic": "Фразовые глаголы и ловушки",
+  "items": [
+    {
+      "id": "find-out",
+      "text": "find out",
+      "translation": "узнать, выяснить",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "follow",
+      "text": "follow",
+      "translation": "следовать",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "pick-up",
+      "text": "pick up",
+      "translation": "поднять",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "tie",
+      "text": "tie",
+      "translation": "завязать",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "fix",
+      "text": "fix",
+      "translation": "починить",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "paint",
+      "text": "paint",
+      "translation": "красить",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "point",
+      "text": "point",
+      "translation": "направить",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "take",
+      "text": "take",
+      "translation": "сделать (фото)",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "turn-on",
+      "text": "turn on",
+      "translation": "включить",
+      "tags": [
+        "panel"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "b1-a-envelope",
+      "prompt": "Узнай, кто автор письма. ___ who wrote it.",
+      "options": [
+        "find out",
+        "look out",
+        "give out"
+      ],
+      "answer": 0,
+      "hint": "Фразовый глагол: выяснить.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b1-a-compass",
+      "prompt": "Следуй за стрелкой. ___ the arrow.",
+      "options": [
+        "follow",
+        "fold",
+        "fall"
+      ],
+      "answer": 0,
+      "hint": "Так подписываются на блогеров.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b1-a-magnet",
+      "prompt": "Подними скрепку. ___ the paperclip.",
+      "options": [
+        "pick up",
+        "put off",
+        "give up"
+      ],
+      "answer": 0,
+      "hint": "Фразовый глагол: поднять с пола.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b1-a-thread",
+      "prompt": "Завяжи нитку. ___ the thread.",
+      "options": [
+        "tie",
+        "tear",
+        "try"
+      ],
+      "answer": 0,
+      "hint": "Так же называется галстук.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b1-a-wrench",
+      "prompt": "Почини трубу. ___ the pipe.",
+      "options": [
+        "fix",
+        "mix",
+        "fill"
+      ],
+      "answer": 0,
+      "hint": "Синоним — repair.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b1-a-paintbrush",
+      "prompt": "Покрась стену. ___ the wall.",
+      "options": [
+        "paint",
+        "print",
+        "point"
+      ],
+      "answer": 0,
+      "hint": "Это первая часть слова paintbrush.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b1-a-telescope",
+      "prompt": "Наведи его на луну. ___ it at the moon.",
+      "options": [
+        "point",
+        "paint",
+        "print"
+      ],
+      "answer": 0,
+      "hint": "Так показывают пальцем.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b1-a-camera",
+      "prompt": "Сфотографируй призрака. ___ a photo of the ghost.",
+      "options": [
+        "take",
+        "make",
+        "do"
+      ],
+      "answer": 0,
+      "hint": "Не make и не do.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b1-a-microphone",
+      "prompt": "Включи микрофон. ___ the microphone.",
+      "options": [
+        "turn on",
+        "turn off",
+        "turn into"
+      ],
+      "answer": 0,
+      "hint": "Противоположное — turn off.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}

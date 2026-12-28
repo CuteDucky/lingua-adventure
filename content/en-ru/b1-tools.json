@@ -1,0 +1,237 @@
+{
+  "format": 1,
+  "id": "b1-tools",
+  "language": "en",
+  "native": "ru",
+  "level": "B1",
+  "topic": "Находки в особняке",
+  "items": [
+    {
+      "id": "envelope",
+      "text": "envelope",
+      "translation": "конверт",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "✉️"
+    },
+    {
+      "id": "compass",
+      "text": "compass",
+      "translation": "компас",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "🧭"
+    },
+    {
+      "id": "magnet",
+      "text": "magnet",
+      "translation": "магнит",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "🧲"
+    },
+    {
+      "id": "thread",
+      "text": "thread",
+      "translation": "нитка",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🧵"
+    },
+    {
+      "id": "wrench",
+      "text": "wrench",
+      "translation": "гаечный ключ",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🔧"
+    },
+    {
+      "id": "paintbrush",
+      "text": "paintbrush",
+      "translation": "кисть",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🖌️"
+    },
+    {
+      "id": "telescope",
+      "text": "telescope",
+      "translation": "телескоп",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "🔭"
+    },
+    {
+      "id": "camera",
+      "text": "camera",
+      "translation": "фотоаппарат",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "📷"
+    },
+    {
+      "id": "microphone",
+      "text": "microphone",
+      "translation": "микрофон",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "🎤"
+    },
+    {
+      "id": "spanner",
+      "text": "spanner",
+      "translation": "гаечный ключ (брит.)",
+      "tags": [
+        "cable",
+        "wrench"
+      ]
+    },
+    {
+      "id": "brush",
+      "text": "brush",
+      "translation": "кисть",
+      "tags": [
+        "cable",
+        "paintbrush"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "b1-t-envelope",
+      "prompt": "Во что кладут письмо?",
+      "options": [
+        "envelope",
+        "compass",
+        "magnet"
+      ],
+      "answer": 0,
+      "hint": "Начинается на en-, на него клеят марку.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b1-t-compass",
+      "prompt": "Что показывает на север?",
+      "options": [
+        "compass",
+        "envelope",
+        "magnet"
+      ],
+      "answer": 0,
+      "hint": "Внутри стрелка-магнит.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b1-t-magnet",
+      "prompt": "Что притягивает железо?",
+      "options": [
+        "magnet",
+        "envelope",
+        "compass"
+      ],
+      "answer": 0,
+      "hint": "Его вешают на холодильник.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b1-t-thread",
+      "prompt": "Что вдевают в иголку?",
+      "options": [
+        "thread",
+        "envelope",
+        "compass"
+      ],
+      "answer": 0,
+      "hint": "Начинается на th.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b1-t-wrench",
+      "prompt": "Чем закручивают гайки?",
+      "options": [
+        "wrench",
+        "envelope",
+        "compass"
+      ],
+      "answer": 0,
+      "hint": "Американское слово, первая буква не читается.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b1-t-paintbrush",
+      "prompt": "Чем красят?",
+      "options": [
+        "paintbrush",
+        "envelope",
+        "compass"
+      ],
+      "answer": 0,
+      "hint": "Два слова вместе: краска и щётка.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b1-t-telescope",
+      "prompt": "Во что смотрят на звёзды?",
+      "options": [
+        "telescope",
+        "envelope",
+        "compass"
+      ],
+      "answer": 0,
+      "hint": "Почти как по-русски, в середине -sc-.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b1-t-camera",
+      "prompt": "Чем делают снимки?",
+      "options": [
+        "camera",
+        "envelope",
+        "compass"
+      ],
+      "answer": 0,
+      "hint": "Почти как по-русски, на c.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b1-t-microphone",
+      "prompt": "Во что поёт певец?",
+      "options": [
+        "microphone",
+        "envelope",
+        "compass"
+      ],
+      "answer": 0,
+      "hint": "Звук «ф» пишется двумя буквами.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}
