@@ -181,7 +181,7 @@ function typeKey(k){
 function pickWord(i){ const t = taskOf(); if (t?.k !== 'order' || busy || !(i in t.o) || card.pickd.includes(i)) return; card.pickd.push(i); card.hint = ''; renderCard(); }
 function dropWord(n = card.pickd.length - 1){ if (busy || !card.pickd?.length) return; card.pickd.splice(n, 1); renderCard(); }
 function sendOrder(){ const t = taskOf(); if (t?.k !== 'order' || busy || card.pickd.length < t.o.length) return; busy = true; const text = card.pickd.map(i => t.o[i]).join(' '); renderCard(); answer('riddle', 0, text); }
-function sendWord(){ if (!card || busy || !card.text.trim()) return; busy = true; const text = card.text; renderCard(); answer(card.where, card.step ?? 0, text); }
+function sendWord(){ if (!card || busy || !card.text.trim()) return; busy = true; card.line = null; const text = card.text; renderCard(); answer(card.where, card.step ?? 0, text); }   // line — фраза для озвучки, у слова её нет
 function choose(i){
   const t = taskOf(); if (t?.k !== 'pick' || busy || !(i in t.o)) return;
   busy = true; card.line = t.p; renderCard(); answer(card.where, card.step, i);
