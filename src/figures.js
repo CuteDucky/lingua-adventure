@@ -56,6 +56,7 @@ function hair(style, c){
   if (style === 'bob') return [...cap, bk(0.12, 0.54, 0.46, c, -0.36, TOP - 0.3, -0.03), bk(0.12, 0.54, 0.46, c, 0.36, TOP - 0.3, -0.03), bk(0.74, 0.56, 0.14, c, 0, TOP - 0.31, -0.29)];
   if (style === 'tail') return [...cap, bk(0.13, 0.1, 0.16, 0xff8fc0, 0.3, TOP + 0.1, -0.16), bk(0.2, 0.16, 0.2, c, 0.42, TOP + 0.08, -0.18), bk(0.17, 0.34, 0.18, c, 0.48, TOP - 0.16, -0.2), bk(0.1, 0.14, 0.12, c, 0.46, TOP - 0.38, -0.2)];
   if (style === 'curly') return [...cap, ...[[-0.24, 0.1, 0.1], [0, 0.12, 0.14], [0.24, 0.1, 0.06], [-0.14, 0.12, -0.16], [0.16, 0.12, -0.16], [-0.36, -0.06, 0], [0.36, -0.06, 0.02]].map(([x, y, z]) => bk(0.18, 0.12, 0.18, c, x, TOP + y, z))];
+  if (style === 'flat') return cap; // Под кепкой не торчат шипы.
   const spike = style === 'spikes' ? 0.2 : 0.1;
   return [...cap, bk(0.13, spike, 0.16, c, -0.24, TOP + 0.05 + spike / 2, 0.04), bk(0.14, spike * 1.4, 0.16, c, -0.03, TOP + 0.05 + spike * 0.7, 0), bk(0.13, spike, 0.16, c, 0.19, TOP + 0.05 + spike / 2, -0.04), bk(0.12, spike, 0.14, c, 0, TOP + 0.05 + spike / 2, -0.2), bk(0.1, 0.13, 0.16, c, -0.38, TOP - 0.02, -0.04), bk(0.1, 0.13, 0.16, c, 0.38, TOP - 0.02, -0.04)];
 }
@@ -71,6 +72,9 @@ function makeStudent(slot, acc, color){
   const trunk = solid([
     bk(0.52, 0.46, 0.32, L.top, 0, 0.8, 0), bk(0.53, 0.08, 0.33, shade, 0, 0.6, 0), bk(0.44, 0.1, 0.28, L.low, 0, 0.53, 0),
     bk(0.38, 0.4, 0.18, 0x23264a, 0, 0.82, -0.25), bk(0.3, 0.07, 0.04, 0x343868, 0, 0.98, -0.35), bk(0.06, 0.42, 0.03, 0x23264a, -0.16, 0.82, 0.17), bk(0.06, 0.42, 0.03, 0x23264a, 0.16, 0.82, 0.17),
+    // Пряжки и объёмный край капюшона входят в общую сетку туловища.
+    ...[-1, 1].map(s => bk(0.055, 0.045, 0.04, 0xffc763, s * 0.15, 0.98, -0.37)),
+    ...(L.extra === 'hood' ? [bk(0.48, 0.105, 0.15, L.top, 0, 1.075, -0.25)] : []),
     ...(L.extra === 'hood' ? [bk(0.6, 0.12, 0.44, shade, 0, 1.06, -0.02), bk(0.03, 0.16, 0.02, WHITE, -0.06, 0.92, 0.17), bk(0.03, 0.16, 0.02, WHITE, 0.06, 0.92, 0.17)] : []),
     ...(L.extra === 'jacket' ? [bk(0.14, 0.44, 0.02, WHITE, 0, 0.8, 0.165)] : []), ...(L.extra !== 'hood' && L.extra !== 'jacket' ? [bk(0.3, 0.06, 0.34, WHITE, 0, 1.04, 0.01)] : []),
   ]);
@@ -82,7 +86,7 @@ function makeStudent(slot, acc, color){
   const leg = s => solid([bk(0.19, 0.24, 0.22, L.low, 0, -0.1, 0), bk(0.16, 0.16, 0.18, L.extra === 'jacket' && slot === 4 ? L.low : WHITE, 0, -0.29, 0), bk(0.2, 0.11, 0.3, WHITE, 0, -0.42, 0.03), bk(0.21, 0.04, 0.31, color, 0, -0.46, 0.03)], [s * 0.12, 0.5, 0]);
   const arm = s => solid([bk(0.17, 0.34, 0.2, L.sleeve, 0, -0.14, 0), bk(0.15, 0.1, 0.17, L.skin, 0, -0.36, 0)], [s * 0.35, 0.98, 0]);
   const legs = [leg(-1), leg(1)], arms = [arm(-1), arm(1)]; g.add(...legs, ...arms);
-  Object.assign(g.userData, { trunk, legs, arms });
+  Object.assign(g.userData, { trunk, legs, arms, studentHead: head });
   return g;
 }
 
@@ -130,6 +134,10 @@ export function animate(g, dt, { speed = 0, air = false, pose = null }){
     if (pose === 'climb') a = [-0.9, 0.3], b = [-2.5, -2.3];
     if (pose === 'read') b = [-1.15, -1.15], out = -0.12;
     const e = Math.min(1, dt * 18);
+    // Наклон вокруг шеи, а не вокруг ступней. Плавно возвращаем голову после чтения.
+    const head = u.studentHead;
+    head.rotation.x += ((pose === 'read' ? 0.24 : -u.k * 0.05) - head.rotation.x) * e;
+    head.position.set(0, 1.1 * (1 - Math.cos(head.rotation.x)), -1.1 * Math.sin(head.rotation.x));
     u.legs.forEach((l, i) => { l.rotation.x += (a[i] - l.rotation.x) * e; });
     u.arms.forEach((m, i) => { m.rotation.x += (b[i] - m.rotation.x) * e; m.rotation.z += ((i ? 1 : -1) * out - m.rotation.z) * e; });
     u.trunk.position.y = Math.abs(Math.cos(u.phase)) * 0.05 * u.k + Math.sin(t * 2) * 0.006; u.trunk.rotation.x = u.k * 0.08; u.trunk.rotation.y = s * 0.08;

@@ -32,6 +32,38 @@ export const shelfTexture = () => crisp(canvasTexture(64, 64, x => {
   }
 }));
 
+// Ступенчатая вышивка на дорожке и латунная инкрустация на дверях.
+function diamond(ctx, x, y, radius, color){
+  ctx.fillStyle = color;
+  for (let j = -radius; j <= radius; j++){
+    const half = radius - Math.abs(j);
+    ctx.fillRect(x - half, y + j, 2 * half + 1, 1);
+  }
+}
+
+function doorPanel(){
+  return crisp(canvasTexture(33, 45, x => {
+    x.fillStyle = '#462036'; x.fillRect(0, 0, 33, 45);
+    for (let i = 0; i < 5; i++){
+      x.fillStyle = i % 2 ? '#913935' : '#a04438';
+      x.fillRect(2 + i * 6, 2, 5, 41);
+    }
+    for (const dx of [-1, 1]) for (const dy of [-1, 1]){
+      x.fillStyle = '#e39247';
+      for (let j = 0; j < 6; j++){
+        x.fillRect(16 + dx * (12 - j), 22 + dy * (13 + j), 1, 1);
+      }
+      x.fillRect(16 + dx * 12, dy < 0 ? 9 : 22, 1, 14);
+      x.fillRect(dx < 0 ? 9 : 16, 22 + dy * 18, 8, 1);
+      diamond(x, 16 + dx * 12, 22 + dy * 18, 1, '#ffcd60');
+    }
+    diamond(x, 16, 22, 7, '#532238');
+    diamond(x, 16, 22, 5, '#ffc457');
+    x.fillRect(15, 13, 3, 19);
+    diamond(x, 16, 22, 2, '#fff4b0');
+  }));
+}
+
 export function floorTexture(L){   // 12 пикселей на метр, без сглаживания
   const k = 12, X = v => Math.round((v + L.w / 2) * k), Z = v => Math.round((v + L.d / 2) * k), F = L.floor;
   return crisp(canvasTexture(Math.round(L.w * k), Math.round(L.d * k), (x, w, h) => {
@@ -45,6 +77,19 @@ export function floorTexture(L){   // 12 пикселей на метр, без 
     for (const r of F.rugs){
       if (r.r){ const R = r.r * k; for (let i = -R; i <= R; i++) for (let j = -R; j <= R; j++){ const d = Math.hypot(i, j); if (d < R){ x.globalAlpha = d > R - 2 ? 1 : 0.45; x.fillStyle = d > R - 2 ? '#ffe9c4' : r.color; x.fillRect(X(r.x) + i, Z(r.z) + j, 1, 1); } } x.globalAlpha = 1; continue; }
       const a = X(r.x - r.w / 2), b = Z(r.z - r.d / 2), rw = r.w * k, rh = r.d * k; x.fillStyle = r.color; x.fillRect(a, b, rw, rh); x.fillStyle = '#ffc9e4'; x.fillRect(a + 3, b, 1, rh); x.fillRect(a + rw - 4, b, 1, rh);
+      // Узор остаётся под маршрутом и не перекрывает пунктир.
+      for (const side of [a + 3, a + Math.round(rw) - 4]){
+        for (let y = b + 6; y < b + rh - 3; y += 12){
+          diamond(x, side, y, 3, '#633583');
+          diamond(x, side, y, 2, '#ffd175');
+        }
+      }
+      for (let y = b + 16; y < b + rh - 10; y += 32){
+        const mid = a + Math.round(rw / 2);
+        diamond(x, mid, y, 8, '#8a43ac');
+        diamond(x, mid, y, 6, r.color);
+        diamond(x, mid, y, 3, '#d783d3');
+      }
     }
     for (const p of F.paths) for (let i = 1; i < p.pts.length; i++){   // пунктир к книгам
       const [ax, az] = p.pts[i - 1], [bx, bz] = p.pts[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.9));
@@ -109,9 +154,10 @@ function pixelIcon(name, color, off){
 export function makeExit(d, books){   // парадная дверь: звёзды, фонари и три знака печатей
   const g = new THREE.Group(), wood = lam(0xa84a34), trim = lam(0x7c3230), gold = lam(0xffb52e, { emissive: 0x4a3308 });
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(3, 3.1), new THREE.MeshBasicMaterial({ color: 0xfff0b8 })); glow.position.set(0, 1.55, 0.02);
+  const panel = lam(0xffffff, { map: doorPanel() });
   g.userData.leaves = [-1, 1].map(s => {
     const p = new THREE.Group(); p.position.set(s * 1.5, 0, 0.1);
-    p.add(part(unitBox, wood, [-s * 0.75, 1.55, 0], [1.48, 3.1, 0.12]), part(unitBox, trim, [-s * 0.75, 2.05, 0.05], [1.1, 1.5, 0.05]), part(unitBox, trim, [-s * 0.75, 0.65, 0.05], [1.1, 0.8, 0.05]), part(unitBox, gold, [-s * 1.32, 1.3, 0.12], [0.1, 0.4, 0.1]));
+    p.add(part(unitBox, wood, [-s * 0.75, 1.55, 0], [1.48, 3.1, 0.12]), part(unitBox, panel, [-s * 0.75, 2.05, 0.05], [1.1, 1.5, 0.05]), part(unitBox, trim, [-s * 0.75, 0.65, 0.05], [1.1, 0.8, 0.05]), part(unitBox, gold, [-s * 1.32, 1.3, 0.12], [0.1, 0.4, 0.1]));
     g.add(p); return { p, s };
   });
   g.add(glow, part(unitBox, gold, [0, 3.18, 0.1], [3.4, 0.14, 0.26]), part(unitBox, gold, [-1.62, 1.6, 0.1], [0.16, 3.2, 0.26]), part(unitBox, gold, [1.62, 1.6, 0.1], [0.16, 3.2, 0.26]));
@@ -154,11 +200,26 @@ export function makeSecret(){   // золотая закладка парит н
   const g = new THREE.Group(), gold = new THREE.MeshLambertMaterial({ color: 0xffd34d, emissive: 0x8a6410 }), m = new THREE.Group();
   m.add(part(unitBox, gold, [0, 0.1, 0], [0.34, 0.7, 0.04]), part(new THREE.ConeGeometry(0.17, 0.2, 4), gold, [0, -0.34, 0], [1, 1, 0.2])); m.position.y = 0.95; g.add(m); g.userData.spin = m; return g;
 }
-export function makeWindow(){   // полуночное окно
+export function makeWindow(d){   // полуночное окно
   const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.9), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTexture(160, 232, (x, w, h) => {
     const arch = r => { x.beginPath(); x.moveTo(r, h - r); x.lineTo(r, w / 2); x.arc(w / 2, w / 2, w / 2 - r, Math.PI, 0); x.lineTo(w - r, h - r); x.closePath(); };
     arch(2); x.fillStyle = '#e8c25a'; x.fill(); arch(11); const k = x.createLinearGradient(0, 0, 0, h); k.addColorStop(0, '#232a78'); k.addColorStop(1, '#5a4fc0'); x.fillStyle = k; x.fill(); x.save(); x.clip();
-    x.fillStyle = '#fff6d0'; for (let i = 0; i < 16; i++) x.fillRect((i * 53) % w, (i * 37) % (h * 0.6), 3, 3); x.beginPath(); x.arc(w * 0.68, h * 0.27, 17, 0, 7); x.fill(); x.restore();
+    // Луна только в одном окне. Силуэты дальних крыш нарисованы на стекле.
+    x.fillStyle = '#fff6d0';
+    for (let i = 0; i < 28; i++){
+      const a = (i * 53) % w, b = (i * 37) % 152;
+      x.fillRect(a, b, 3, 3);
+      if (i % 5 === 0){ x.fillRect(a - 3, b, 9, 3); x.fillRect(a, b - 3, 3, 9); }
+    }
+    if (d.x === -5.2){ x.beginPath(); x.arc(w * 0.68, h * 0.27, 17, 0, 7); x.fill(); }
+    for (let i = 0; i < 6; i++){
+      const a = i * 28, b = 162 + ((i * 17 + Math.round(Math.abs(d.x))) % 31);
+      x.fillStyle = '#292452'; x.fillRect(a, b, 28, 70);
+      for (let j = 0; j < 7; j++) x.fillRect(a + j * 2, b - j * 4, 28 - j * 4, 4);
+      x.fillStyle = '#ffc673'; x.fillRect(a + 7, b + 6, 4, 7);
+      if (i % 2) x.fillRect(a + 17, b + 6, 4, 7);
+    }
+    x.restore();
     x.strokeStyle = '#8a6a2e'; x.lineWidth = 5; x.beginPath(); x.moveTo(w / 2, 6); x.lineTo(w / 2, h - 8); for (const y of [0.35, 0.62]){ x.moveTo(8, h * y); x.lineTo(w - 8, h * y); } x.stroke(); }) }));
   return m;
 }

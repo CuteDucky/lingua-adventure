@@ -287,7 +287,7 @@ function onView({ view: v, was }){
 function onEvent(m){
   const me = mySlot(), who = m.s === undefined ? '' : heroOf(m.s).name, mine = me !== null && m.s === me, playing = party.role !== 'client' || me !== null;
   if (!playing) return;
-  if (m.e === 'start'){ play('start'); toast(party.role === 'host' ? (party.match.options.role === 'keeper' ? (party.match.options.skills ? 'Ловите касанием! ЛКМ — «Тс-с!», Q — запереть дверь.' : 'Часы пошли. Ловите касанием!') : 'Часы пошли!') : 'Часы пошли! Верните три слова в книги.', 3); }
+  if (m.e === 'start'){ play('start'); toast(party.role === 'host' ? (party.match.options.role === 'keeper' ? (party.match.options.skills ? 'Ловите касанием! ЛКМ — «Тс-с!», Q — запереть дверь.' : 'Часы пошли. Ловите касанием!') : 'Часы пошли!') : 'Часы пошли! Выполните задания трёх книг.', 3); }
   else if (m.e === 'caught'){ if (mine){ play('caught'); emit('vibrate', { pattern: [60, 40, 60] }); } toast(mine ? 'Вас поймали! Напишите слово, чтобы выбраться.' : party.role === 'host' ? `${who} в книге!` : `${who} в клетке. TEAM UP!`, 2.5); }
   else if (m.e === 'hush'){ play('shush'); if (m.hit.includes(me)){ emit('vibrate', { pattern: 60 }); toast('«Тс-с!» Вы бежите медленнее'); } else if (party.role === 'host' && m.hit.length) toast(`Шикнули: ${m.hit.map(q => heroOf(q).name).join(', ')}`); }
   else if (m.e === 'lock'){ play('door'); if (party.role !== 'host') toast('Хранитель запер дверь. Её можно выбить рывком!', 2.5); else toast('Дверь заперта на 8 секунд'); }
