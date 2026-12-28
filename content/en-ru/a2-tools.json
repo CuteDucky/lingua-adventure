@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "id": "a2-tools",
+  "language": "en",
+  "native": "ru",
+  "level": "A2",
+  "topic": "Вещи гостей особняка",
+  "items": [
+    {
+      "id": "map",
+      "text": "map",
+      "translation": "карта",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "🗺️"
+    },
+    {
+      "id": "ticket",
+      "text": "ticket",
+      "translation": "билет",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "🎟️"
+    },
+    {
+      "id": "suitcase",
+      "text": "suitcase",
+      "translation": "чемодан",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "🧳"
+    },
+    {
+      "id": "bicycle",
+      "text": "bicycle",
+      "translation": "велосипед",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🚲"
+    },
+    {
+      "id": "glasses",
+      "text": "glasses",
+      "translation": "очки",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "👓"
+    },
+    {
+      "id": "basket",
+      "text": "basket",
+      "translation": "корзина",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🧺"
+    },
+    {
+      "id": "bulb",
+      "text": "bulb",
+      "translation": "лампочка",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "💡"
+    },
+    {
+      "id": "spider",
+      "text": "spider",
+      "translation": "паук",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "🕷️"
+    },
+    {
+      "id": "guitar",
+      "text": "guitar",
+      "translation": "гитара",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "🎸"
+    },
+    {
+      "id": "bike",
+      "text": "bike",
+      "translation": "велосипед",
+      "tags": [
+        "cable",
+        "bicycle"
+      ]
+    },
+    {
+      "id": "light-bulb",
+      "text": "light bulb",
+      "translation": "лампочка",
+      "tags": [
+        "panel",
+        "bulb"
+      ]
+    },
+    {
+      "id": "lamp",
+      "text": "lamp",
+      "translation": "лампа",
+      "tags": [
+        "panel",
+        "bulb"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "a2-t-map",
+      "prompt": "По чему ищут дорогу?",
+      "options": [
+        "map",
+        "ticket",
+        "suitcase"
+      ],
+      "answer": 0,
+      "hint": "Три буквы, рифмуется с cap.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a2-t-ticket",
+      "prompt": "Без чего не пустят в кино?",
+      "options": [
+        "ticket",
+        "map",
+        "suitcase"
+      ],
+      "answer": 0,
+      "hint": "В середине -ck-.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a2-t-suitcase",
+      "prompt": "С чем едут в путешествие?",
+      "options": [
+        "suitcase",
+        "map",
+        "ticket"
+      ],
+      "answer": 0,
+      "hint": "Костюм и футляр: suit + ...",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a2-t-bicycle",
+      "prompt": "У чего два колеса и педали?",
+      "options": [
+        "bicycle",
+        "map",
+        "ticket"
+      ],
+      "answer": 0,
+      "hint": "Коротко — bike.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a2-t-glasses",
+      "prompt": "Что носят, чтобы лучше видеть?",
+      "options": [
+        "glasses",
+        "map",
+        "ticket"
+      ],
+      "answer": 0,
+      "hint": "Как «стаканы».",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a2-t-basket",
+      "prompt": "С чем ходят за грибами?",
+      "options": [
+        "basket",
+        "map",
+        "ticket"
+      ],
+      "answer": 0,
+      "hint": "Спрятана в слове basketball.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a2-t-bulb",
+      "prompt": "Что вкручивают в люстру?",
+      "options": [
+        "bulb",
+        "map",
+        "ticket"
+      ],
+      "answer": 0,
+      "hint": "Четыре буквы, две из них b.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a2-t-spider",
+      "prompt": "Кто плетёт паутину?",
+      "options": [
+        "spider",
+        "map",
+        "ticket"
+      ],
+      "answer": 0,
+      "hint": "Человек-паук — ...-Man.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a2-t-guitar",
+      "prompt": "У чего шесть струн?",
+      "options": [
+        "guitar",
+        "map",
+        "ticket"
+      ],
+      "answer": 0,
+      "hint": "Почти как по-русски, но после g стоит u.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}

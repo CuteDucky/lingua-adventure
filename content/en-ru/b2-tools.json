@@ -1,0 +1,237 @@
+{
+  "format": 1,
+  "id": "b2-tools",
+  "language": "en",
+  "native": "ru",
+  "level": "B2",
+  "topic": "Сокровища особняка",
+  "items": [
+    {
+      "id": "hourglass",
+      "text": "hourglass",
+      "translation": "песочные часы",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "⏳"
+    },
+    {
+      "id": "scales",
+      "text": "scales",
+      "translation": "весы",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "⚖️"
+    },
+    {
+      "id": "scroll",
+      "text": "scroll",
+      "translation": "свиток",
+      "tags": [
+        "lock"
+      ],
+      "emoji": "📜"
+    },
+    {
+      "id": "anchor",
+      "text": "anchor",
+      "translation": "якорь",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "⚓"
+    },
+    {
+      "id": "chain",
+      "text": "chain",
+      "translation": "цепь",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "⛓️"
+    },
+    {
+      "id": "puzzle",
+      "text": "puzzle",
+      "translation": "головоломка",
+      "tags": [
+        "cable"
+      ],
+      "emoji": "🧩"
+    },
+    {
+      "id": "crown",
+      "text": "crown",
+      "translation": "корона",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "👑"
+    },
+    {
+      "id": "trophy",
+      "text": "trophy",
+      "translation": "кубок",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "🏆"
+    },
+    {
+      "id": "skull",
+      "text": "skull",
+      "translation": "череп",
+      "tags": [
+        "panel"
+      ],
+      "emoji": "💀"
+    },
+    {
+      "id": "cup",
+      "text": "cup",
+      "translation": "кубок",
+      "tags": [
+        "panel",
+        "trophy"
+      ]
+    },
+    {
+      "id": "jigsaw",
+      "text": "jigsaw",
+      "translation": "пазл",
+      "tags": [
+        "cable",
+        "puzzle"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "b2-t-hourglass",
+      "prompt": "Как называются часы с песком?",
+      "options": [
+        "hourglass",
+        "scales",
+        "scroll"
+      ],
+      "answer": 0,
+      "hint": "hour + материал, из которого они сделаны.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b2-t-scales",
+      "prompt": "Чем взвешивают?",
+      "options": [
+        "scales",
+        "hourglass",
+        "scroll"
+      ],
+      "answer": 0,
+      "hint": "Так же называют чешую.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b2-t-scroll",
+      "prompt": "Старинный документ, свёрнутый в трубку?",
+      "options": [
+        "scroll",
+        "hourglass",
+        "scales"
+      ],
+      "answer": 0,
+      "hint": "Так же листают ленту в телефоне.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b2-t-anchor",
+      "prompt": "Что бросают с корабля?",
+      "options": [
+        "anchor",
+        "hourglass",
+        "scales"
+      ],
+      "answer": 0,
+      "hint": "Звук «к» пишется как ch.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b2-t-chain",
+      "prompt": "Что состоит из звеньев?",
+      "options": [
+        "chain",
+        "hourglass",
+        "scales"
+      ],
+      "answer": 0,
+      "hint": "Рифмуется с rain.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b2-t-puzzle",
+      "prompt": "Что собирают из кусочков?",
+      "options": [
+        "puzzle",
+        "hourglass",
+        "scales"
+      ],
+      "answer": 0,
+      "hint": "Две z.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b2-t-crown",
+      "prompt": "Что носит король?",
+      "options": [
+        "crown",
+        "hourglass",
+        "scales"
+      ],
+      "answer": 0,
+      "hint": "Рифмуется с brown.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b2-t-trophy",
+      "prompt": "Что вручают чемпиону?",
+      "options": [
+        "trophy",
+        "hourglass",
+        "scales"
+      ],
+      "answer": 0,
+      "hint": "Звук «ф» пишется как ph.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b2-t-skull",
+      "prompt": "Что нарисовано на пиратском флаге?",
+      "options": [
+        "skull",
+        "hourglass",
+        "scales"
+      ],
+      "answer": 0,
+      "hint": "Начинается как skill.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}

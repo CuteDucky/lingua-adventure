@@ -3,18 +3,137 @@
   "sets": [
     {
       "id": "a1-escape",
-      "title": "A1–A2 · Инструменты и действия",
+      "title": "A1",
       "packs": [
         "en-ru/a1-tools",
         "en-ru/a1-actions"
+      ],
+      "phrases": [
+        {
+          "ru": "Где ключ?",
+          "en": "where is the key"
+        },
+        {
+          "ru": "Это моя книга.",
+          "en": "this is my book"
+        },
+        {
+          "ru": "Я вижу призрака.",
+          "en": "I can see a ghost"
+        },
+        {
+          "ru": "Пожалуйста, открой дверь.",
+          "en": "please open the door",
+          "also": [
+            "open the door please"
+          ]
+        },
+        {
+          "ru": "У нас есть карта.",
+          "en": "we have a map"
+        }
+      ]
+    },
+    {
+      "id": "a2-guests",
+      "title": "A2",
+      "packs": [
+        "en-ru/a2-tools",
+        "en-ru/a2-actions"
+      ],
+      "phrases": [
+        {
+          "ru": "Где ты был вчера?",
+          "en": "where were you yesterday"
+        },
+        {
+          "ru": "Я никогда не опаздываю.",
+          "en": "I am never late"
+        },
+        {
+          "ru": "Она умеет играть на гитаре.",
+          "en": "she can play the guitar"
+        },
+        {
+          "ru": "Мы собираемся сбежать.",
+          "en": "we are going to escape"
+        },
+        {
+          "ru": "Ты нашёл выход?",
+          "en": "did you find the exit"
+        }
       ]
     },
     {
       "id": "b1-secrets",
-      "title": "B1 · Находки и фразовые глаголы",
+      "title": "B1",
       "packs": [
         "en-ru/b1-tools",
         "en-ru/b1-actions"
+      ],
+      "phrases": [
+        {
+          "ru": "Ты когда-нибудь видел призрака?",
+          "en": "have you ever seen a ghost"
+        },
+        {
+          "ru": "Мы останемся, если пойдёт дождь.",
+          "en": "we will stay if it rains",
+          "also": [
+            "if it rains we will stay"
+          ]
+        },
+        {
+          "ru": "Я спал, когда зазвонил телефон.",
+          "en": "I was sleeping when the phone rang",
+          "also": [
+            "when the phone rang I was sleeping"
+          ]
+        },
+        {
+          "ru": "Дверь закрыли час назад.",
+          "en": "the door was closed an hour ago"
+        },
+        {
+          "ru": "Тебе не следует открывать эту книгу.",
+          "en": "you should not open this book"
+        }
+      ]
+    },
+    {
+      "id": "b2-treasures",
+      "title": "B2",
+      "packs": [
+        "en-ru/b2-tools",
+        "en-ru/b2-actions"
+      ],
+      "phrases": [
+        {
+          "ru": "Жаль, что я не говорю по-французски.",
+          "en": "I wish I could speak French"
+        },
+        {
+          "ru": "Он, должно быть, потерял ключ.",
+          "en": "he must have lost the key"
+        },
+        {
+          "ru": "К полуночи мы уже сбежим.",
+          "en": "we will have escaped by midnight",
+          "also": [
+            "by midnight we will have escaped"
+          ]
+        },
+        {
+          "ru": "Говорят, в особняке водятся призраки.",
+          "en": "the mansion is said to be haunted"
+        },
+        {
+          "ru": "Я бы сказал тебе, если бы знал.",
+          "en": "I would have told you if I had known",
+          "also": [
+            "if I had known I would have told you"
+          ]
+        }
       ]
     }
   ]

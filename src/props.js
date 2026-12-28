@@ -35,7 +35,7 @@ export const shelfTexture = () => crisp(canvasTexture(64, 64, x => {
 export function floorTexture(L){   // 12 пикселей на метр, без сглаживания
   const k = 12, X = v => Math.round((v + L.w / 2) * k), Z = v => Math.round((v + L.d / 2) * k), F = L.floor;
   return crisp(canvasTexture(Math.round(L.w * k), Math.round(L.d * k), (x, w, h) => {
-    x.fillStyle = '#4a3a6a'; x.fillRect(0, 0, w, h);
+    x.fillStyle = '#22253f'; x.fillRect(0, 0, w, h);
     for (const t of F.tiles){
       const a = X(t.x - t.w / 2), b = Z(t.z - t.d / 2), tw = Math.round(t.w * k), th = Math.round(t.d * k);
       x.fillStyle = t.color; x.fillRect(a, b, tw, th); x.fillStyle = 'rgba(20,8,40,.16)';

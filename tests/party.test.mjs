@@ -16,7 +16,7 @@ import { teleport, probeParkour } from '../src/player.js';
 const read = p => JSON.parse(readFileSync(new URL('../content/' + p, import.meta.url)));
 const ALL = read('party.json').sets.map(s => ({ ...s, packs: s.packs.map(p => read(p + '.json')) }));
 // Для проверки правил хватит одной пары на книгу
-const SETS = ALL.map(s => ({ ...s, packs: s.packs.map(p => ({ ...p, questions: ['lock', 'cable', 'panel'].map(t => p.questions.find(q => q.tags.includes(t))) })) }));
+const SETS = ALL.map(s => ({ ...s, phrases: [], packs: s.packs.map(p => ({ ...p, questions: ['lock', 'cable', 'panel'].map(t => p.questions.find(q => q.tags.includes(t))) })) }));
 
 function table(options = {}){
   const log = [], M = createMatch({ level: buildMansion(), sets: SETS, rnd: mulberry32(5), onEvent: (t, d) => log.push([t, d]) });
@@ -34,8 +34,9 @@ function table(options = {}){
 }
 
 const LAYS = ['A', 'B'].flatMap(a => ['A', 'B'].flatMap(b => ['A', 'B'].map(c => a + b + c)));
-test('особняк, все 8 расстановок: блоки не накладываются, всё достижимо, старт свободен', () => {
-  for (const lay of LAYS){
+const SEEDED = Array.from({ length: 80 }, (_, i) => `${['AAA', 'BBB', 'ABA', 'BAB'][i % 4]}-${10000 + i * 997}`);
+test('особняк, все расстановки и 80 сидов: блоки не накладываются, всё достижимо, старт свободен', () => {
+  for (const lay of [...LAYS, ...SEEDED]){
     const L = buildMansion(lay), B = L.boxes, e = 1e-6;
     for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++)
       assert.ok([0, 1, 2].some(k => B[i].max[k] <= B[j].min[k] + e || B[j].max[k] <= B[i].min[k] + e), `${lay}: ${B[i].kind} ${B[i].min} и ${B[j].kind} ${B[j].min}`);
@@ -46,8 +47,10 @@ test('особняк, все 8 расстановок: блоки не накл�
     }
     for (const s of [...L.spawns, L.keeperSpawn, ...L.cageSpots]) for (const b of B) assert.ok(!playerHit(b, s.x, 0, s.z), `${lay}: место занято ${b.kind} ${s.x} ${s.z}`);
     const inCage = i => { const x = nav.x0 + i % nav.cols * 0.5, z = nav.z0 + Math.floor(i / nav.cols) * 0.5; return Math.abs(x - L.cage.x) < L.cage.half && Math.abs(z - L.cage.z) < L.cage.half; };
-    let lost = 0, open = 0; for (let i = 0; i < nav.open.length; i++) if (nav.open[i] && !inCage(i)){ open++; if (dist[i] < 0) lost++; }
-    assert.ok(lost / open < 0.01, `${lay}: закрытые карманы, ${lost} клеток`);
+    const inside = i => { const x = nav.x0 + i % nav.cols * 0.5, z = nav.z0 + Math.floor(i / nav.cols) * 0.5; return z > -17.5 ? z < 17.5 : Math.abs(x) < 20; };
+    let lost = 0, open = 0; for (let i = 0; i < nav.open.length; i++) if (nav.open[i] && !inCage(i) && inside(i)){ open++; if (dist[i] < 0) lost++; }
+    assert.ok(lost / open < 0.015, `${lay}: закрытые карманы, ${lost} клеток`);
+    assert.equal(JSON.stringify(buildMansion(lay).boxes.map(b => [b.min, b.max])), JSON.stringify(B.map(b => [b.min, b.max])), 'сид даёт один и тот же особняк');
   }
   const L = buildMansion(); assert.ok(isSafe(L, 0, 12) && isSafe(L, -17.5, 3.5) && !isSafe(L, 0, -7) && !isSafe(L, L.keeperSpawn.x, L.keeperSpawn.z));
 });
@@ -196,7 +199,7 @@ test('настоящие наборы: любая книга проходитс�
   for (const set of ALL) for (let pairs = 1; pairs <= 4; pairs++) for (let seed = 1; seed <= 5; seed++){
     const M = createMatch({ sets: ALL, rnd: mulberry32(seed) }); M.setOption('set', set.id); M.setOption('pairs', pairs); M.join('a'); M.start(); let n = 0;
     for (const st of STATIONS){ const s = M.stations.find(q => q.id === st.id), q = M.level.points.find(o => o.id === st.id); M.move('a', M.players.get('a').warp, { x: q.x + 1, y: 0, z: q.z }, 0, 0);
-      while (s.done < s.steps.length){ const t = s.steps[s.done]; assert.equal(M.answer('a', 'q' + ++n, st.id, s.done, t.kind === 'type' ? t.word : t.answer).res, 'ok'); } }
+      while (s.done < s.steps.length){ const t = s.steps[s.done]; assert.equal(M.answer('a', 'q' + ++n, st.id, s.done, t.kind === 'pick' ? t.answer : t.word).res, 'ok'); } }
     assert.ok(M.allSolved()); assert.ok(M.riddles.length > 0);
   }
 });

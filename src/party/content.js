@@ -29,12 +29,20 @@ function pickStep(q, rnd){
   return { kind: 'pick', prompt: q.prompt, hint: q.hint ?? '', word: right, options, answer: options.indexOf(right) };
 }
 
-// Задания книг на один раунд. Пара: k-й вопрос с тегом книги из первого пакета и k-й из второго.
+// Собрать английскую фразу из слов вразбивку по русскому переводу
+function phraseStep(p, rnd){
+  const words = p.en.split(' '); let options = shuffle(words.slice(), rnd);
+  if (options.join(' ') === p.en) options = [...words.slice(1), words[0]];
+  return { kind: 'order', prompt: `Соберите фразу: «${p.ru}»`, hint: `Первое слово — ${words[0]}.`, pic: '', word: p.en, options, answers: [p.en, ...(p.also ?? [])].map(normalize) };
+}
+// Задания книг на один раунд. В конце каждой книги — фраза. Пара: k-й вопрос с тегом книги из первого пакета и k-й из второго.
 export function makeTasks(set, stationIds, pairs, rnd){
   const [things, actions] = set.packs;
-  return stationIds.map(id => {
+  const phrases = shuffle((set.phrases ?? []).slice(), rnd);
+  return stationIds.map((id, n) => {
     const a = tagged(things, id), b = tagged(actions, id);
-    return shuffle([...Array(Math.min(a.length, b.length)).keys()], rnd).slice(0, pairs).flatMap(k => [typeStep(things, a[k], id), pickStep(b[k], rnd)]);
+    return shuffle([...Array(Math.min(a.length, b.length)).keys()], rnd).slice(0, pairs).flatMap(k => [typeStep(things, a[k], id), pickStep(b[k], rnd)])
+      .concat(phrases[n] ? [phraseStep(phrases[n], rnd)] : []);
   });
 }
 // Трудная страница: собрать английскую фразу из перемешанных слов. Берём её из заданий на действие.

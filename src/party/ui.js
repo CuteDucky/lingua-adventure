@@ -42,8 +42,8 @@ export async function route(){
       let code = store.get('la-code', null); if (!code) store.set('la-code', code = newCode());
       await host({ code, siteUrl: siteUrl() });
       for (const [k, v] of Object.entries(store.get('la-host', {}))) if (k !== 'bots') command.option(k, v);
-      renderHost(); show('lobby');
-    } else if (h === '#solo'){ await host({ solo: true }); drawBrief(); show('brief'); }
+      party.match.reseed(true); renderHost(); show('lobby');
+    } else if (h === '#solo'){ await host({ solo: true }); party.match.reseed(true); drawBrief(); show('brief'); }
     else { leave(); emit('menu', {}); show('home'); }
   } catch (e) { console.error(e); leave(); emit('menu', {}); show('home'); toast('Не удалось загрузить задания. Проверьте интернет и обновите страницу.', 6); }
 }
@@ -86,7 +86,7 @@ function renderHost(){
     + (M.sets.length > 1 ? seg('set', 'Задания', M.sets.map(s => [s.id, esc(s.title)]), o.set) : `<div class="row"><span>Задания</span><em>${esc(M.sets[0].title)}</em></div>`)
     + (max > 1 ? seg('pairs', 'Слов на книгу', Array.from({ length: Math.min(4, max) }, (_, i) => [i + 1, i + 1]), o.pairs) : '')
     + seg('hearts', 'Сердец у ученика', [1, 2, 3].map(n => [n, n]), o.hearts)
-    + `<div class="row"><span>Мебель</span><div class="lays">${LAYOUTS.map((r, i) => `<button data-lay="${i}">${r.room}: <b>${o.layout[i]}</b></button>`).join('')}<button data-lay="mix">Перемешать</button></div></div>`
+    + `<div class="row"><span>Мебель</span><div class="lays">${LAYOUTS.map((r, i) => `<button data-lay="${i}">${r.room}: <b>${o.layout[i]}</b></button>`).join('')}<button data-lay="mix">Перемешать · ${o.layout.split('-')[1] ?? ''}</button></div></div>`
     + seg('role', 'Вы играете за', [['keeper', 'Хранителя'], ['watch', 'наблюдателя']], o.role) + seg('skills', 'Умения Хранителя', [[true, 'есть'], [false, 'нет']], o.skills) + chase(o)
     + seg('bots', 'Ученики-боты', [0, 1, 2, 3, 4].map(n => [n, n || 'нет']), o.bots, 'для репетиции'));
 }
@@ -138,13 +138,13 @@ function renderCard(){
   if (info && !s || !info && !t){ closeCard(); return; }
   if (s && card.step !== s.d){
     if (card.step !== undefined && !card.mine) toast('Товарищ ответил раньше');
-    Object.assign(card, { step: s.d, hint: '', wrong: null, mine: false, text: '', sample: null, show: false }); busy = false;
+    Object.assign(card, { step: s.d, hint: '', wrong: null, mine: false, text: '', sample: null, show: false, pickd: null }); busy = false;
   }
   $('card').style.setProperty('--c', info?.color ?? { magic: '#b07cf0', riddle: '#ff6ad5', shop: '#ff5d73' }[where] ?? '#4fe0d0');
   html('cardTitle', info ? `${iconSvg(info.icon, 26)}<b>${info.title}</b><span>${Array.from({ length: s.n }, (_, i) => `<i class="${i < s.d ? 'on' : ''}"></i>`).join('')}</span>`
     : where === 'riddle' ? `${iconSvg('scroll', 26)}<b>Трудная страница</b>` : where === 'shop' ? `${iconSvg('heart', 26)}<b>Лавка зелий</b>`
     : where === 'magic' ? `${iconSvg('shield', 26)}<b>Магия: зарядов ${myself()?.c ?? 0}</b>` : `${iconSvg('book', 26)}<b>Вы в книге</b><em id="cageT"></em>`);
-  const got = s?.got.length ? `<p class="got">Уже в книге: ${s.got.map(w => `<em>${esc(w)}</em>`).join('')}</p>` : '';
+  const got = s?.got.length ? `<p class="got">Уже в книге: ${s.got.slice(-2).map(w => `<em>${esc(w)}</em>`).join('')}</p>` : '';
   if (!t){ html('cardBody', `<p class="ask done">${iconSvg('check', 40)} Печать снята!</p>${got}`); setTimeout(() => { if (card?.where === where) closeCard(); }, 1400); return; }
   if (t.k === 'shop'){
     const me = myself(), full = [me.h >= RULES.maxHearts, me.c >= RULES.charges];
@@ -180,7 +180,7 @@ function typeKey(k){
 }
 function pickWord(i){ const t = taskOf(); if (t?.k !== 'order' || busy || !(i in t.o) || card.pickd.includes(i)) return; card.pickd.push(i); card.hint = ''; renderCard(); }
 function dropWord(n = card.pickd.length - 1){ if (busy || !card.pickd?.length) return; card.pickd.splice(n, 1); renderCard(); }
-function sendOrder(){ const t = taskOf(); if (t?.k !== 'order' || busy || card.pickd.length < t.o.length) return; busy = true; const text = card.pickd.map(i => t.o[i]).join(' '); renderCard(); answer('riddle', 0, text); }
+function sendOrder(){ const t = taskOf(); if (t?.k !== 'order' || busy || card.pickd.length < t.o.length) return; busy = true; const text = card.pickd.map(i => t.o[i]).join(' '); card.line = null; renderCard(); answer(card.where, card.step ?? 0, text); }
 function sendWord(){ if (!card || busy || !card.text.trim()) return; busy = true; card.line = null; const text = card.text; renderCard(); answer(card.where, card.step ?? 0, text); }   // line — фраза для озвучки, у слова её нет
 function choose(i){
   const t = taskOf(); if (t?.k !== 'pick' || busy || !(i in t.o)) return;
@@ -206,7 +206,7 @@ function renderHud(){
   const v = party.view; if (!v) return;
   const slot = mySlot(), me = myself(), play = v.ph === 'play', left = v.st.filter(s => s.d < s.n).length;
   $('hud2').classList.toggle('on', play); $('panelBtn').style.display = play && party.role === 'host' ? 'inline-block' : 'none';
-  html('seals', v.st.map(s => { const i = station(s.id), done = s.d >= s.n; return `<li style="--c:${i.color}" class="${done ? 'done' : ''}" title="${i.title}">${iconSvg(done ? 'check' : i.icon, 22)}<span>${Array.from({ length: s.n }, (_, k) => `<i class="${k < s.d ? 'on' : ''}"></i>`).join('')}</span></li>`; }).join(''));
+  html('seals', v.st.map(s => { const i = station(s.id), done = s.d >= s.n; return `<li style="--c:${i.color}" class="${done ? 'done' : ''}" title="${i.title}">${iconSvg(done ? 'check' : i.icon, 22)}<span>${s.d}/${s.n}</span></li>`; }).join(''));
   html('hearts', play && me ? Array.from({ length: RULES.maxHearts }, (_, i) => `<i class="${i < me.h ? 'on' : ''}">${iconSvg('heart', 18)}</i>`).join('') : '');
   const team = v.pl.filter(p => !p.b).length ? v.pl.filter(p => !p.b) : v.pl, out = team.filter(p => p.o).length;
   $('outs').textContent = play && !left ? `Вышли ${out}/${team.length}` : '';
@@ -353,7 +353,7 @@ export function initPartyUI(sandbox){
   $('codeInput').oninput = e => { e.target.value = cleanCode(e.target.value); };
   document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => go(b.dataset.go)));
   $('lobby').addEventListener('click', e => { const o = e.target.closest('[data-opt]'), k = e.target.closest('[data-kick]'); if (o) setOption(o.dataset.opt, JSON.parse(o.dataset.val)); if (k) command.kick(k.dataset.kick);
-    const l = e.target.closest('[data-lay]'); if (l){ const now = [...party.match.options.layout]; if (l.dataset.lay === 'mix') now.forEach((_, i) => { now[i] = Math.random() < 0.5 ? 'A' : 'B'; }); else now[l.dataset.lay] = now[l.dataset.lay] === 'A' ? 'B' : 'A'; setOption('layout', now.join('')); }
+    const l = e.target.closest('[data-lay]'); if (l){ const now = [...party.match.options.layout]; if (l.dataset.lay === 'mix'){ for (let i = 0; i < 3; i++) now[i] = Math.random() < 0.5 ? 'A' : 'B'; now.splice(3, now.length, '-' + (10000 + Math.floor(Math.random() * 90000))); } else now[l.dataset.lay] = now[l.dataset.lay] === 'A' ? 'B' : 'A'; setOption('layout', now.join('')); }
   });
   $('panel').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ setOption(o.dataset.opt, JSON.parse(o.dataset.val)); renderPanel(); } });
   $('soloOpts').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ command.option(o.dataset.opt, JSON.parse(o.dataset.val)); drawBrief(); } });

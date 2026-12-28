@@ -1,0 +1,210 @@
+{
+  "format": 1,
+  "id": "b2-actions",
+  "language": "en",
+  "native": "ru",
+  "level": "B2",
+  "topic": "Выражения и идиомы",
+  "items": [
+    {
+      "id": "run-out-of",
+      "text": "run out of",
+      "translation": "исчерпать",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "weigh",
+      "text": "weigh",
+      "translation": "взвесить",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "figure-out",
+      "text": "figure out",
+      "translation": "понять, разобраться",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "call-off",
+      "text": "call off",
+      "translation": "отменить",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "get-rid-of",
+      "text": "get rid of",
+      "translation": "избавиться от",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "deal-with",
+      "text": "deal with",
+      "translation": "справиться с",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "inherited",
+      "text": "inherited",
+      "translation": "унаследовал",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "pride",
+      "text": "pride",
+      "translation": "гордость",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "turned-out",
+      "text": "turned out",
+      "translation": "оказалось",
+      "tags": [
+        "panel"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "b2-a-hourglass",
+      "prompt": "Время вышло. We have ___ time.",
+      "options": [
+        "run out of",
+        "run into",
+        "run over"
+      ],
+      "answer": 0,
+      "hint": "run into — столкнуться, run over — переехать.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b2-a-scales",
+      "prompt": "Взвесь за и против. ___ the pros and cons.",
+      "options": [
+        "weigh",
+        "wave",
+        "wipe"
+      ],
+      "answer": 0,
+      "hint": "Существительное — weight.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b2-a-scroll",
+      "prompt": "Пойми, что он значит. ___ what it means.",
+      "options": [
+        "figure out",
+        "carry out",
+        "stand out"
+      ],
+      "answer": 0,
+      "hint": "carry out — выполнить, stand out — выделяться.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "b2-a-anchor",
+      "prompt": "Отмени поездку. ___ the trip.",
+      "options": [
+        "call off",
+        "call on",
+        "call for"
+      ],
+      "answer": 0,
+      "hint": "Синоним — cancel.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b2-a-chain",
+      "prompt": "Избавься от цепи. ___ the chain.",
+      "options": [
+        "get rid of",
+        "get along with",
+        "get away with"
+      ],
+      "answer": 0,
+      "hint": "get along with — ладить.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b2-a-puzzle",
+      "prompt": "Справься с проблемой. ___ the problem.",
+      "options": [
+        "deal with",
+        "do without",
+        "drop in"
+      ],
+      "answer": 0,
+      "hint": "do without — обойтись без.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "b2-a-crown",
+      "prompt": "Он унаследовал корону. He ___ the crown.",
+      "options": [
+        "inherited",
+        "invented",
+        "invited"
+      ],
+      "answer": 0,
+      "hint": "invented — изобрёл, invited — пригласил.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b2-a-trophy",
+      "prompt": "Мы гордимся победой. We take ___ in our victory.",
+      "options": [
+        "pride",
+        "proud",
+        "price"
+      ],
+      "answer": 0,
+      "hint": "Нужно существительное, proud — прилагательное.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "b2-a-skull",
+      "prompt": "Оказалось, что он ненастоящий. It ___ to be fake.",
+      "options": [
+        "turned out",
+        "turned up",
+        "turned down"
+      ],
+      "answer": 0,
+      "hint": "turned down — отклонил.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}

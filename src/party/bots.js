@@ -88,10 +88,10 @@ export function createBots(match, rnd = Math.random){
     match.move(p.id, p.warp, p.pos, p.f, 4);
     if (m.goal === 'exit'){ match.exit(p.id); return; }
     const s = open.find(o => o.id === m.goal);
-    if (!m.reading || m.reading.step !== s.done) m.reading = { step: s.done, t: PUPIL.read + rnd() * PUPIL.readMore + (s.steps[s.done].kind === 'type' ? PUPIL.type + rnd() * PUPIL.typeMore : 0) };
+    if (!m.reading || m.reading.step !== s.done) m.reading = { step: s.done, t: PUPIL.read + rnd() * PUPIL.readMore + (s.steps[s.done].kind !== 'pick' ? PUPIL.type + rnd() * PUPIL.typeMore : 0) };
     if ((m.reading.t -= dt) > 0) return;
     const task = s.steps[s.done], good = rnd() < PUPIL.right;
-    match.answer(p.id, 'b' + (++m.n), s.id, s.done, task.kind === 'type' ? (good ? task.word : task.word + 'x') : good ? task.answer : (task.answer + 1) % task.options.length);
+    match.answer(p.id, 'b' + (++m.n), s.id, s.done, task.kind !== 'pick' ? (good ? task.word : task.word + 'x') : good ? task.answer : (task.answer + 1) % task.options.length);
     m.reading = m.reading && s.done === m.reading.step ? { step: s.done, t: 2 + rnd() * 3 } : null;
   }
 

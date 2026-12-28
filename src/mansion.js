@@ -1,5 +1,6 @@
 import { CFG } from './config.js';
 import { addBox, buildEdge } from './blocks.js';
+import { mulberry32, shuffle } from './util.js';
 
 // «Особняк живых слов» — постоянная карта праздничной партии (docs/DESIGN.md).
 // План сверху, север — вверху. Одинаковые буквы рядом — одно помещение.
@@ -54,13 +55,41 @@ export const LAYOUTS = [
   { room: 'Чердак', A: [['crate', -6.2, -16.3, 1.5, 1, 0.8], ['table', -6.2, -11.7, 1.2, 1.8, 0.8], ['barrier', 6, -16, 0.4, 2.4, 0.8], ['crate', 6.2, -12, 1.5, 1, 0.8]],
     B: [['crate', 5.2, -16.5, 1.5, 1, 0.8], ['crate', 7.6, -16.5, 1.5, 1, 0.8], ['screen', 6, -15, 3.6, 0.25, 2.5], ['table', -5.4, -12, 2.2, 1.2, 0.8]] },
 ];
-export const layoutsOk = v => /^[AB]{3}$/.test(v);
+export const layoutsOk = v => /^[AB]{3}(-\d{1,6})?$/.test(v);   // «ABA» или «ABA-48151»: с сидом появляются хлам на чердаке и подвал
+
+// Чердак по сиду: хлам разной высоты по обе стороны от прохода. Полоса у z = -14 свободна, поэтому пройти можно всегда.
+const JUNK = [['bench', 0.5], ['crate', 0.8], ['table', 0.8], ['platform', 1.2], ['crate', 1.5], ['stack2', 1.9], ['platform', 2.3], ['lectern', 1.1]];
+function attic(L, rnd){
+  for (const side of [-1, 1]) for (const z of [-16.6, -15.4, -12.6, -11.4]) for (const c of [4.3, 5.9, 7.5, 9.1]){
+    if (rnd() < 0.24 || (Math.abs(z + 14) < 1.5 && c > 9)) continue;   // у боковых дверей просторно
+    const [kind, h] = JUNK[Math.floor(rnd() * JUNK.length)], w = 0.95 + rnd() * 0.5, d = 0.8 + rnd() * 0.3;
+    addBox(L, side * c, 0, z, w, h + Math.round(rnd() * 3) * 0.1, d, kind);
+  }
+}
+// Подвал по сиду: лабиринт 10×3 клетки за северной стеной, входы из обеих галерей.
+const CELLAR = { x0: -20, z0: -29.5, cols: 10, rows: 3, cell: 4 };
+function cellar(L, rnd){
+  const { x0, z0, cols, rows, cell } = CELLAR, X = i => x0 + cell * (i + 0.5), Z = j => z0 + cell * (j + 0.5);
+  const seen = new Set(['3,0']), links = new Set(), far = { d: 0 }, stack = [[3, 0, 0]], key = (a, b, c, d) => a + b * cols < c + d * cols ? `${a},${b}|${c},${d}` : `${c},${d}|${a},${b}`;
+  while (stack.length){
+    const [i, j, n] = stack[stack.length - 1], next = shuffle([[i+1, j], [i-1, j], [i, j+1], [i, j-1]], rnd).find(([a, b]) => a >= 0 && b >= 0 && a < cols && b < rows && !seen.has(a + ',' + b));
+    if (!next){ stack.pop(); continue; }
+    if (n + 1 > far.d && next[1] < rows - 1) Object.assign(far, { d: n + 1, x: X(next[0]), z: Z(next[1]) });
+    links.add(key(i, j, ...next)); seen.add(next.join()); stack.push([...next, n + 1]);
+  }
+  const open = (a, b, c, d) => links.has(key(a, b, c, d)) || rnd() < 0.14;
+  for (let i = 0; i <= cols; i++) for (let j = 0; j < rows; j++) if (i === 0 || i === cols || !open(i - 1, j, i, j)) buildEdge(L, 'v', x0 + cell * i, Z(j), 0, cell);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) if (j === 0 || !open(i, j - 1, i, j)) buildEdge(L, 'h', z0 + cell * j, X(i), 0, cell);
+  for (let i = 0; i <= cols; i++) for (let j = 0; j < rows; j++) addBox(L, x0 + cell * i, 0, z0 + cell * j, CFG.wallT, CFG.wallH, CFG.wallT, 'wall');
+  return far;   // самая дальняя клетка: там лежит трудная страница
+}
 
 export function buildMansion(layout = 'AAA'){
+  const seed = +(layout.split('-')[1] ?? 0), rnd = mulberry32(seed), pass = seed ? { ...PASS, '-1,1,S': 'open', '-1,5,S': 'open' } : PASS;
   const L = { id: 'mansion', layout, theme: 'mansion', w: W, d: D, boxes: [], doors: [], rooms: [], points: [], signs: [], decor: [] };
   const at = (r, c) => PLAN[r]?.[c] ?? null;
-  const edgeE = (r, c) => { const a = at(r, c), b = at(r, c + 1); return a === null && b === null ? 'none' : a === b ? 'none' : PASS[`${r},${c},E`] ?? 0; };
-  const edgeS = (r, c) => { const a = at(r, c), b = at(r + 1, c); return a === null && b === null ? 'none' : a === b ? 'none' : PASS[`${r},${c},S`] ?? 0; };
+  const edgeE = (r, c) => { const a = at(r, c), b = at(r, c + 1); return a === null && b === null ? 'none' : a === b ? 'none' : pass[`${r},${c},E`] ?? 0; };
+  const edgeS = (r, c) => { const a = at(r, c), b = at(r + 1, c); return a === null && b === null ? 'none' : a === b ? 'none' : pass[`${r},${c},S`] ?? 0; };
 
   for (let r = -1; r < ROWS; r++) for (let c = -1; c < COLS; c++){
     const x = -W / 2 + CELL * (c + 1), z = -D / 2 + CELL * (r + 1);   // узел к юго-востоку от клетки
@@ -69,7 +98,10 @@ export function buildMansion(layout = 'AAA'){
     if (r >= 0 && edgeE(r, c) !== 'none') buildEdge(L, 'v', x, cz(r), edgeE(r, c), CELL);
     if (c >= 0 && edgeS(r, c) !== 'none') buildEdge(L, 'h', z, cx(c), edgeS(r, c), CELL);
   }
-  for (const [kind, x, z, sx, sz, h] of [...FURNITURE, ...LAYOUTS.flatMap((r, i) => r[layout[i]])]) addBox(L, x, 0, z, sx, h, sz, kind);
+  for (const [kind, x, z, sx, sz, h] of [...FURNITURE, ...LAYOUTS.flatMap((r, i) => seed && i === 2 ? [] : r[layout[i]])]) addBox(L, x, 0, z, sx, h, sz, kind);
+
+  let far = null;
+  if (seed){ attic(L, rnd); far = cellar(L, rnd); L.d = D + 2 * CELLAR.rows * CELLAR.cell; }
 
   for (const s of STATIONS){
     addBox(L, s.x, 0, s.z, 0.7, 1.05, 0.5, 'lectern');
@@ -86,7 +118,8 @@ export function buildMansion(layout = 'AAA'){
   // Секреты и лавка зелий. y — высота, на которую нужно забраться
   const top = L.boxes.find(b => b.kind === 'stack');
   L.points.push({ type: 'secret', id: 'secret', x: (top.min[0] + top.max[0]) / 2, z: (top.min[2] + top.max[2]) / 2, y: 2.9, r: 1.3, label: 'Золотая закладка', color: '#ffd34d', off: true });
-  addBox(L, -22.8, 0, 8.6, 0.9, 1, 0.7, 'lectern'); L.points.push({ type: 'riddle', id: 'riddle', x: -22.8, z: 8.6, r: 1.9, label: 'Трудная страница', color: '#ff6ad5', off: true });
+  const page = far ?? { x: -22.8, z: 8.6 };
+  addBox(L, page.x, 0, page.z, 0.9, 1, 0.7, 'lectern'); L.points.push({ type: 'riddle', id: 'riddle', x: page.x, z: page.z, r: 1.9, label: 'Трудная страница', color: '#ff6ad5', off: true });
   addBox(L, 9.2, 0, 8.6, 1, 1.1, 3, 'counter'); L.points.push({ type: 'shop', id: 'shop', x: 8.4, z: 8.6, r: 2.6, label: 'Лавка зелий', color: '#ff5d73', off: true });
   L.points.push({ type: 'exit', id: 'exit', x: 0, z: D / 2 - 0.4, r: 3, label: 'Открыть', title: 'Выход', color: '#ffd977' });
 
@@ -102,7 +135,7 @@ export function buildMansion(layout = 'AAA'){
   // Пол: цвет помещения, дорожки-указатели от зала к книгам
   const [lock, cable, panel] = STATIONS;
   L.floor = {
-    tiles: PLAN.flatMap((row, r) => [...row].map((k, c) => ({ x: cx(c), z: cz(r), w: CELL, d: CELL, color: FLOOR[k], kind: k }))),
+    tiles: PLAN.flatMap((row, r) => [...row].map((k, c) => ({ x: cx(c), z: cz(r), w: CELL, d: CELL, color: FLOOR[k], kind: k }))).concat(seed ? Array.from({ length: CELLAR.cols * CELLAR.rows }, (_, n) => ({ x: CELLAR.x0 + CELLAR.cell * (n % CELLAR.cols + 0.5), z: CELLAR.z0 + CELLAR.cell * (Math.floor(n / CELLAR.cols) + 0.5), w: CELLAR.cell, d: CELLAR.cell, color: '#5a5f8c', kind: 'b' })) : []),
     rugs: [{ x: 0, z: 13.2, w: 5.4, d: 8, color: '#a856c8' }, ...STATIONS.map(s => ({ x: s.x, z: s.z, r: BOOK_SAFE_R, color: s.color }))],
     paths: [
       { color: lock.color, pts: [[-4.5, 14], [-21, 14], [-21, 7], [-19.5, 5.5]] },
@@ -122,12 +155,13 @@ export function buildMansion(layout = 'AAA'){
   sign(panel, 0, -10.5 + half, 0); sign(panel, -10.5 - half, -14, -Math.PI / 2); sign(panel, 10.5 + half, -14, Math.PI / 2);
   // Окна на внешних стенах и фонари у проёмов
   const w = W / 2 - half, n = D / 2 - half, add = (type, x, y, z, ry) => L.decor.push({ type, x, y, z, ry });
-  for (const x of [-21, -14, 14, 21]){ add('window', x, 2.3, -n, 0); add('window', x, 2.3, n, Math.PI); }
+  for (const x of [-21, -14, 14, 21]){ if (!seed || Math.abs(x) > 20) add('window', x, 2.3, -n, 0); add('window', x, 2.3, n, Math.PI); }
+  if (seed) for (const x of [-14, 14]) L.signs.push({ x, y: 3.3, z: -n, ry: 0, icon: 'door', color: '#8fb0ff', text: 'Подвал' });
   for (const z of [-14, -7, 14]){ add('window', -w, 2.3, z, Math.PI / 2); add('window', w, 2.3, z, -Math.PI / 2); }
   for (const x of [-5.2, 5.2]) add('window', x, 2.3, n, Math.PI);
   for (const x of [-9.4, -4.6, 4.6, 9.4]) add('lantern', x, 2.3, 3.5 + half + 0.1, 0);
   for (const x of [-2, 2]) add('lantern', x, 2.3, -10.5 + half + 0.1, 0);
-  L.decor.push({ type: 'cage', ...K, y: 0, ry: 0 }, { type: 'shop', x: 9.2, y: 0, z: 8.6, ry: -Math.PI / 2 }, { type: 'riddle', x: -22.8, y: 0, z: 8.6, ry: Math.PI / 2 }, { type: 'secret', x: (top.min[0] + top.max[0]) / 2, y: 2.9, z: (top.min[2] + top.max[2]) / 2, ry: 0 }, { type: 'clock', x: 0, y: 2.9, z: 3.5 + half, ry: 0 }, { type: 'exit', x: 0, y: 0, z: D / 2 - half, ry: Math.PI });
+  L.decor.push({ type: 'cage', ...K, y: 0, ry: 0 }, { type: 'shop', x: 9.2, y: 0, z: 8.6, ry: -Math.PI / 2 }, { type: 'riddle', x: page.x, y: 0, z: page.z, ry: seed ? 0 : Math.PI / 2 }, { type: 'secret', x: (top.min[0] + top.max[0]) / 2, y: 2.9, z: (top.min[2] + top.max[2]) / 2, ry: 0 }, { type: 'clock', x: 0, y: 2.9, z: 3.5 + half, ry: 0 }, { type: 'exit', x: 0, y: 0, z: D / 2 - half, ry: Math.PI });
   return L;
 }
 

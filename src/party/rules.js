@@ -67,6 +67,9 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     return true;
   };
 
+  // Новый сид: другой хлам на чердаке и другой подвал. Работает, если сид уже есть в расстановке.
+  M.reseed = (force = false) => { const [l, s] = M.options.layout.split('-'); if (s || force) M.setOption('layout', l + '-' + (10000 + Math.floor(rnd() * 90000))); };
+
   M.start = () => {
     if (M.phase === 'play' || !all().some(p => !p.away)) return false;
     const tasks = makeTasks(setOf(), ids, M.options.pairs, rnd);
@@ -88,7 +91,7 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
   M.stop = () => { if (M.phase === 'play') finish(true); };
   // keep: true — те же игроки, false — освободить места для следующей группы
   M.toLobby = keep => {
-    M.phase = 'lobby'; M.stations = []; M.result = null; M.left = 0;
+    M.phase = 'lobby'; M.reseed(); M.stations = []; M.result = null; M.left = 0;
     for (const p of all()) if (!keep || p.away) M.leave(p.id); else { fresh(p); toHall(p); }
     onEvent('lobby', {});
   };
@@ -141,8 +144,8 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     if (!s || !near(p, where)) return reply({ res: 'no' });
     if (step !== s.done) return reply({ res: 'late' });
     const task = s.steps[step];
-    if (task.kind === 'type' ? !typed(task) : value !== task.answer) return wrong(task, where + step);
-    s.done++; s.by.push(p.slot); p.stats[task.kind === 'type' ? 'words' : 'acts']++;
+    if (task.kind === 'pick' ? value !== task.answer : !typed(task)) return wrong(task, where + step);
+    s.done++; s.by.push(p.slot); p.stats[task.kind === 'pick' ? 'acts' : 'words']++;
     const solved = s.done >= s.steps.length;
     onEvent(solved ? 'solved' : 'step', { player: p, station: s });
     if (solved && M.allSolved()) onEvent('allsolved', {});

@@ -243,3 +243,5 @@ body.lefty #zl{left:auto;right:16px}body.lefty #zr{left:16px}
 
 body.keeper #kitMagic::after{content:"";position:absolute;left:0;bottom:0;height:4px;width:calc((1 - var(--cd,0)) * 100%);background:var(--cyan)}
 body.keeper #bMagic::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(rgba(0,0,0,.6) calc(var(--cd,0) * 360deg),transparent 0)}
+
+#seals li span{font-size:12px;font-weight:700;line-height:1}
