@@ -15,7 +15,7 @@ import { loadSets } from './content.js';
 // Партия на этом устройстве. role: 'host' — ведущий, 'client' — телефон ученика, 'solo' — одно устройство.
 export const party = { role: null, view: null, me: null, link: null, match: null, code: null, joinUrl: null, full: false, old: false, replaced: false, online: 0, buses: 0, urls: null, seen: 0, win: false };
 // Флаги в снимке: игрок — защита, отошёл, читает, в клетке, мороз наготове; преследователь — замедлен, заморожен, неуязвим
-const FLAG = { shield: 1, away: 2, reading: 4, caged: 8, armed: 16, out: 32, slow: 64 }, FX = { slow: 1, freeze: 2, immune: 4 };
+const FLAG = { shield: 1, away: 2, reading: 4, caged: 8, armed: 16, out: 32, slow: 64 }, FX = { slow: 1, freeze: 2, immune: 4, burn: 8 };
 const DELAY = 130, SEND = 66;   // мс: сглаживание чужих движений и частота отправки
 let stop = [], warp = -1, nonce = 0, waiting = null, hold = {}, lastSend = 0, lastPos = '', dirty = true;
 
@@ -48,13 +48,21 @@ function track(id, look, x, y, z, f, flags = 0){
   let a = actors.get(id);
   if (!a || a.kind !== look.kind || a.color !== look.color) actors.set(id, a = { ...look, pos: { x, y, z }, f, trail: [] });
   a.acc = look.acc;
-  if (look.kind === 'student'){ a.shield = !!(flags & FLAG.shield); a.ghost = !!(flags & FLAG.away); a.reading = !!(flags & FLAG.reading); a.hidden = !!(flags & FLAG.out); } else { a.frozen = !!(flags & FX.freeze); a.immune = !!(flags & FX.immune); a.slow = !!(flags & FX.slow); }
+  if (look.kind === 'student'){ a.shield = !!(flags & FLAG.shield); a.ghost = !!(flags & FLAG.away); a.reading = !!(flags & FLAG.reading); a.hidden = !!(flags & FLAG.out); a.fire = !!(flags & 128); } else { a.frozen = !!(flags & FX.freeze); a.immune = !!(flags & FX.immune); a.slow = !!(flags & FX.slow); a.fire = !!(flags & FX.burn); }
   const last = a.trail[a.trail.length - 1], now = performance.now();
   if (last && Math.hypot(last.x - x, last.z - z) > 4) a.trail = [];   // перенос в зал — без проезда через стены
   a.trail.push({ t: now, x, y, z, f }); if (a.trail.length > 12) a.trail.shift();
 }
 // Чужие фигуры рисуем с небольшим отставанием, зато без рывков
+let sparkAt = 0;
+function sparks(){   // искры над горящими
+  const t = performance.now(); if (t < sparkAt) return; sparkAt = t + 70;
+  const at = p => spawnBody([p.x + (Math.random() - 0.5) * 0.7, p.y + 0.5 + Math.random(), p.z + (Math.random() - 0.5) * 0.7], [0, 1.5 + Math.random() * 1.5, 0], [0.07, 0.07, 0.07], 'ember', 0.5, -2);
+  if (player.fire && !player.look.hidden) at(player.pos);
+  for (const a of actors.values()) if (a.fire && !a.hidden) at(a.pos);
+}
 export function stepActors(){
+  sparks();
   const now = performance.now() - DELAY;
   for (const a of actors.values()){
     const T = a.trail; if (!T?.length) continue;
@@ -77,7 +85,7 @@ function applyDoors(text){
     applyDoor(d, { c: 'closed', L: 'closed', x: 'broken' }[text[i]] ?? 'open', text[i] === '-' ? -1 : 1); d.locked = text[i] === 'L';
   });
 }
-const flagsOf = (M, p) => (M.isProtected(p) ? 1 : 0) | (p.away ? 2 : 0) | (p.busy ? 4 : 0) | (p.cage ? 8 : 0) | (p.armed ? 16 : 0) | (p.out ? 32 : 0) | (M.isSlow(p) ? 64 : 0);
+const flagsOf = (M, p) => (M.isProtected(p) ? 1 : 0) | (p.away ? 2 : 0) | (p.busy ? 4 : 0) | (p.cage ? 8 : 0) | (p.armed ? 16 : 0) | (p.out ? 32 : 0) | (M.isSlow(p) ? 64 : 0) | (M.isBurning(p) ? 128 : 0);
 const fxOf = (M, c) => (FX[M.fxOf(c)] ?? 0) | (M.isImmune(c) ? FX.immune : 0);
 // Летящая книга на экране. Попадания считает ведущий, здесь только картинка.
 function showBook(o, v, ice){ spawnBody(o, v, ice ? [0.17, 0.06, 0.2] : [0.15, 0.05, 0.19], ice ? 'ice' : 'tome', 1.8, RULES.throwG); emit('party:event', { e: 'whoosh' }); }
@@ -93,7 +101,7 @@ function enter(role){
 export function leave(){
   stop.forEach(f => f()); stop = []; party.link?.close(); waiting = null;
   Object.assign(party, { role: null, view: null, me: null, link: null, match: null, joinUrl: null, full: false, old: false, replaced: false, left: 0 });
-  actors.clear(); input.frozen = false; Object.assign(player, { noDash: false, reloadAt: 0, hold: 0, speedK: 1, shield: false, look: { kind: 'student', color: '#3f7fe0' } });
+  actors.clear(); input.frozen = false; Object.assign(player, { fire: false, noDash: false, reloadAt: 0, hold: 0, speedK: 1, shield: false, look: { kind: 'student', color: '#3f7fe0' } });
   document.body.classList.remove('party');
 }
 
@@ -120,6 +128,7 @@ export async function host({ solo = false, code, siteUrl }){
     else if (e === 'lock') event(e, { d: d.door.id });
     else if (e === 'free') event(e, { s: d.player.slot, how: d.how, by: d.by?.slot });
     else if (e === 'cast') event(e, { s: d.player.slot, spell: d.spell });
+    else if (e === 'burn') event(e, { s: d.player.slot, k: d.target.kind });
     else if (e === 'throw'){ const m = { s: d.player.slot, o: d.o.map(r2), v: d.v.map(r2), ice: d.ice ? 1 : 0 }; event(e, m); if (d.player.id !== party.me) showBook(m.o, m.v, m.ice); }
     else if (e === 'hit'){ const m = { s: d.player.slot, k: d.target.kind, ice: d.ice ? 1 : 0, im: d.immune ? 1 : 0, at: d.at.map(r2) }; event(e, m); showHit(m.at, m.ice); }
     else if (e === 'step' || e === 'solved') event(e, { s: d.player.slot, id: d.station.id });
@@ -170,9 +179,9 @@ export async function host({ solo = false, code, siteUrl }){
       player.look = keeper ? KEEPER : { ...KEEPER, hidden: true };
       const fx = keeper && M.phase === 'play' ? fxOf(M, self) : 0;
       party.keeper = keeper ? self : null; party.skill = keeper && M.options.skills && M.phase === 'play' ? { hush: Math.max(0, (self.hushAt ?? 0) - M.clock) / RULES.hush.wait, lock: Math.max(0, (self.lockAt ?? 0) - M.clock) / RULES.lock.wait } : null;
-      player.speedK = keeper ? M.options.keeperSpeed * M.speedOf(self) : 1.4; player.noDash = !!(fx & 3); if (fx & 3) player.dashT = 0; party.fx = fx;
+      player.speedK = keeper ? M.options.keeperSpeed * M.speedOf(self) : 1.4; player.noDash = !!(fx & 11); if (fx & 11) player.dashT = 0; party.fx = fx; player.fire = !!(fx & 8);
       if (placed !== M.round && M.phase === 'play'){ placed = M.round; clearBodies(); teleport(game.level.keeperSpawn); }
-    } else { player.look = myLook(); player.shield = me && M.isProtected(me); }
+    } else { player.look = myLook(); player.shield = me && M.isProtected(me); player.fire = !!me && M.isBurning(me); }
 
     const keep = new Set();
     for (const p of M.players.values()) if (p.id !== party.me){ const id = 'p' + p.slot; keep.add(id); track(id, look(p.slot), p.pos.x, p.pos.y, p.pos.z, p.f, flagsOf(M, p)); }
@@ -238,7 +247,7 @@ export function join(code){
     setClock(m.l); applyDoors(m.d);
     const mine = mySlot(), keep = new Set();
     for (const [slot, x, y, z, f, flags, w] of m.p){
-      if (slot === mine){ player.look = myLook(); player.shield = !!(flags & 1); player.speedK = flags & FLAG.slow ? 0.5 : 1; party.slow = !!(flags & FLAG.slow); if (w !== warp){ warp = w; teleport({ x, y, z, yaw: f }); } continue; }
+      if (slot === mine){ player.look = myLook(); player.shield = !!(flags & 1); player.fire = !!(flags & 128); player.speedK = flags & FLAG.slow ? 0.5 : 1; party.slow = !!(flags & FLAG.slow); if (w !== warp){ warp = w; teleport({ x, y, z, yaw: f }); } continue; }
       keep.add('p' + slot); track('p' + slot, look(slot), x, y, z, f, flags);
     }
     if (m.k){ keep.add('k'); track('k', KEEPER, ...m.k); }

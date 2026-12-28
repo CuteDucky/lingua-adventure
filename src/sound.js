@@ -28,7 +28,7 @@ export const SOUNDS = {
   caught: () => tone(520, 0, 0.5, { type: 'sawtooth', gain: 0.07, to: 90 }), start: () => seq([196, 196, 294], 0.35, 0.8, { gain: 0.16 }),
   win: () => seq([523, 659, 784, 1047, 784, 1047, 1319], 0.13, 0.5), lose: () => seq([330, 294, 262, 196], 0.3, 0.7, { type: 'triangle' }),
   tick: () => tone(1200, 0, 0.05, { gain: 0.05 }), join: () => seq([440, 587], 0.08, 0.15, { gain: 0.07 }),
-  throw: () => tone(700, 0, 0.18, { gain: 0.05, to: 260 }), shush: () => hiss(0.55), freeze: () => seq([1568, 1319, 1760], 0.06, 0.4, { gain: 0.08 }), shield: () => tone(330, 0, 0.5, { gain: 0.1, to: 880 }),
+  throw: () => tone(700, 0, 0.18, { gain: 0.05, to: 260 }), shush: () => hiss(0.55), freeze: () => seq([1568, 1319, 1760], 0.06, 0.4, { gain: 0.08 }), fire: () => tone(180, 0, 0.6, { type: 'sawtooth', gain: 0.06, to: 520 }), burn: () => { hiss(0.7); tone(400, 0, 0.6, { type: 'sawtooth', gain: 0.07, to: 80 }); }, shield: () => tone(330, 0, 0.5, { gain: 0.1, to: 880 }),
   door: () => tone(150, 0, 0.16, { type: 'square', gain: 0.03, to: 90 }), smash: () => { for (let i = 0; i < 5; i++) tone(90 + i * 47, i * 0.02, 0.2, { type: 'sawtooth', gain: 0.05, to: 50 }); },
 };
 export const play = name => SOUNDS[name]?.();

@@ -12,13 +12,14 @@ export const RULES = {
   cage: 20,                                      // через столько секунд книга сама выбрасывает пленника
   reload: 3, throwV: 17, throwG: 7, hitR: 0.7,   // бросок книги
   slow: 1, freeze: 1.5, immune: 4,               // секунды: замедление, заморозка, неуязвимость после них
-  charges: 2, shield: 3,                         // магия
+  charges: 2, shield: 3, fire: 6, burn: 3,       // магия: щит; сколько горит ученик; сколько горит тот, кого он коснулся
   hush: { reach: 7, cos: 0.77, slow: 1.6, wait: 8 },   // «Тс-с!» Хранителя: дальность, конус ~40°, замедление, перезарядка (с)
   lock: { reach: 5, last: 8, wait: 14 },               // чернильная печать на дверь
 };
 export const SPELLS = {
   shield: { pic: 'shield', hint: 'Щит: 3 секунды вас нельзя поймать' },
   freeze: { pic: 'snow', hint: 'Мороз: следующая книга остановит Хранителя' },
+  fire: { pic: 'fire', hint: 'Огонь: коснитесь Хранителя, и он загорится' },
 };
 export const HEROES = [
   { name: 'Лиса', color: '#f2803a' }, { name: 'Сова', color: '#5aa9f0' }, { name: 'Ёж', color: '#6cc261' },
@@ -37,7 +38,7 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
   const all = () => [...M.players.values()];
   const put = (p, s) => { p.warp++; p.pos = { x: s.x, y: s.y ?? 0, z: s.z }; p.f = s.yaw ?? 0; p.busy = false; };
   const toHall = p => put(p, level.spawns[p.slot % level.spawns.length]);
-  const fresh = p => Object.assign(p, { stats: freshStats(), safeUntil: 0, last: null, cage: null, out: false, hp: M.options.hearts, boon: 0, riddle: null, slowUntil: 0, charges: RULES.charges, spell: null, armed: false, reloadAt: 0, tries: {} });
+  const fresh = p => Object.assign(p, { stats: freshStats(), safeUntil: 0, last: null, cage: null, out: false, hp: M.options.hearts, boon: 0, riddle: null, slowUntil: 0, fireUntil: 0, charges: RULES.charges, spell: null, armed: false, reloadAt: 0, tries: {} });
 
   M.pairsMax = () => pairsAvailable(setOf(), ids);
   M.solved = () => M.stations.filter(s => s.done >= s.steps.length).length;
@@ -137,7 +138,7 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     if (where === 'magic'){
       if (p.spell || p.charges <= 0 || !isSafe(level, p.pos.x, p.pos.z)) return reply({ res: 'no' });
       const w = normalize(value);
-      if (!SPELLS[w]){ const n = p.tries.magic = (p.tries.magic ?? 0) + 1; return reply({ res: 'wrong', hint: 'В обоих заклинаниях шесть букв.', sample: n >= 2 ? 'shield, freeze' : undefined }); }
+      if (!SPELLS.hasOwnProperty(w)){ const n = p.tries.magic = (p.tries.magic ?? 0) + 1; return reply({ res: 'wrong', hint: 'Щит — 6 букв, мороз — 6, огонь — 4.', sample: n >= 2 ? 'shield, freeze, fire' : undefined }); }
       p.spell = w; onEvent('ready', { player: p }); return reply({ res: 'ok', word: w });
     }
     const s = M.stations.find(q => q.id === where);
@@ -176,11 +177,13 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     return true;
   };
 
-  // Магия: щит действует сразу, мороз заряжает следующий бросок
+  // Магия: щит и огонь действуют сразу, мороз заряжает следующий бросок
   M.cast = id => {
     const p = M.players.get(id); if (!p || p.cage || p.out || M.phase !== 'play' || !p.spell || p.armed) return false;
-    if (p.spell === 'shield'){ p.safeUntil = Math.max(p.safeUntil, M.clock + RULES.shield); p.charges--; p.spell = null; } else p.armed = true;
-    onEvent('cast', { player: p, spell: p.armed ? 'freeze' : 'shield' }); return true;
+    if (p.spell === 'shield'){ p.safeUntil = Math.max(p.safeUntil, M.clock + RULES.shield); p.charges--; p.spell = null; onEvent('cast', { player: p, spell: 'shield' }); }
+    else if (p.spell === 'fire'){ p.fireUntil = M.clock + RULES.fire; p.charges--; p.spell = null; onEvent('cast', { player: p, spell: 'fire' }); }
+    else { p.armed = true; onEvent('cast', { player: p, spell: 'freeze' }); }
+    return true;
   };
   const atBook = pos => level.safe.circles.some(q => Math.hypot(pos.x - q.x, pos.z - q.z) < q.r);
   M.throwBook = (id, o, dir) => {
@@ -214,7 +217,7 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     onEvent('hit', { player: s.by, target: c, ice: s.ice, immune, at: s.pos });
   }
   M.fxOf = c => c.fx && M.clock < c.fx.until ? c.fx.kind : null;
-  M.speedOf = c => ({ slow: 0.5, freeze: 0 }[M.fxOf(c)] ?? 1);
+  M.speedOf = c => ({ slow: 0.5, burn: 0.5, freeze: 0 }[M.fxOf(c)] ?? 1);
   M.isImmune = c => !M.fxOf(c) && M.clock < (c.immuneUntil ?? 0);
 
   // ---------- умения Хранителя: k — его запись в catchers, f — куда смотрит
@@ -242,6 +245,18 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
   };
   M.isSlow = p => M.clock < p.slowUntil;
 
+  M.isBurning = p => M.clock < p.fireUntil;
+  // Горящий ученик сам коснулся преследователя: тот 3 секунды еле идёт, не ловит и не колдует
+  function ignite(){
+    for (const p of M.players.values()) if (M.isBurning(p) && !p.cage && !p.out && !p.away) for (const c of M.catchers){
+      const dx = p.pos.x - c.pos.x, dz = p.pos.z - c.pos.z, d = Math.hypot(dx, dz);
+      if (d > RULES.tagR + 0.3 || Math.abs(p.pos.y - c.pos.y) > 1.7 || M.fxOf(c) || M.isImmune(c)) continue;
+      if (d > 0.05 && raycastIn(level, { x: c.pos.x, y: c.pos.y + 1, z: c.pos.z }, { x: dx / d, y: 0, z: dz / d }, d) < d - 0.01) continue;
+      c.fx = { kind: 'burn', until: M.clock + RULES.burn }; c.immuneUntil = c.fx.until + RULES.immune; p.fireUntil = 0; p.stats.hits++;
+      onEvent('burn', { player: p, target: c }); break;
+    }
+  }
+
   M.isProtected = p => M.clock < p.safeUntil;
   // Можно ли поймать: на свободе, не в безопасной зоне, без защиты, на связи
   M.catchable = p => M.phase === 'play' && !p.away && !p.cage && !p.out && !M.isProtected(p) && !isSafe(level, p.pos.x, p.pos.z);
@@ -260,7 +275,8 @@ export function createMatch({ level = buildMansion(), sets, rnd = Math.random, o
     for (const p of M.captives()) if (M.clock >= p.cage.until) release(p, 'time');
     for (const d of level.doors) if (d.locked && (d.state !== 'closed' || M.clock >= d.lockUntil)) d.locked = false;
     stepShots(dt);
-    for (const c of M.catchers) if (M.fxOf(c) !== 'freeze') for (const p of M.players.values()){
+    ignite();
+    for (const c of M.catchers) if (!['freeze', 'burn'].includes(M.fxOf(c))) for (const p of M.players.values()){
       if (!M.catchable(p)) continue;
       const dx = p.pos.x - c.pos.x, dz = p.pos.z - c.pos.z, d = Math.hypot(dx, dz);
       if (d > RULES.tagR || Math.abs(p.pos.y - c.pos.y) > 1.7) continue;

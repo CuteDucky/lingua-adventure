@@ -160,6 +160,15 @@ test('бросок: замедление, неуязвимость, переза
   M.wait(3); M.at('a', 'lock'); assert.equal(toss('a'), false);
 });
 
+test('огонь: горящий касается Хранителя, и тот 3 секунды не ловит и не колдует', () => {
+  const M = table(); M.join('a'); M.join('b'); M.start(); const p = M.p('a'), k = M.keeper; M.go('a', 0, 12);
+  assert.equal(M.try('a', 'magic', 'constructor').res, 'wrong'); assert.equal(M.try('a', 'magic', 'Fire').res, 'ok'); assert.equal(p.charges, 2); assert.ok(M.cast('a')); assert.equal(p.charges, 1); assert.ok(M.isBurning(p));
+  k.pos = { x: 0, y: 0, z: -7 }; p.safeUntil = 0; M.go('a', 0.8, -7); M.wait(0.05); assert.equal(M.fxOf(k), 'burn'); assert.equal(p.hp, 3, 'поджигатель не ранен'); assert.equal(M.speedOf(k), 0.5); assert.ok(!M.isBurning(p), 'огонь потрачен');
+  M.go('b', -0.8, -7); M.p('b').safeUntil = 0; assert.equal(M.hush(k, 0), false); assert.equal(M.lockDoor(k), false); M.wait(2.8); assert.equal(p.hp, 3); assert.equal(M.p('b').hp, 3, 'горящий Хранитель не ловит');
+  M.wait(0.4); assert.equal(M.fxOf(k), null); assert.equal(M.p('b').hp, 2, 'потом ловит снова'); assert.ok(M.isImmune(k));
+  M.go('a', 0, 12); M.go('b', 3, 12); M.wait(6); M.go('a', 0, 12); const was = p.hp; assert.equal(M.try('a', 'magic', 'fire').res, 'ok'); assert.ok(M.cast('a')); M.wait(6.2); M.go('a', 0.8, -7); p.safeUntil = 0; M.wait(0.05); assert.equal(M.fxOf(k), null, 'через 6 секунд огонь гаснет'); assert.equal(p.hp, was - 1);
+});
+
 test('умения Хранителя: «Тс-с!» только вперёд, не сквозь стены и не в укрытии', () => {
   const M = table(); for (const id of ['a', 'b', 'c']) M.join(id); M.start(); const k = M.keeper; k.pos = { x: 0, y: 0, z: -5 };
   M.go('a', 1, -8.5); M.go('b', 0.5, -1); M.go('c', 0, 12);   // спереди, сзади, в зале
