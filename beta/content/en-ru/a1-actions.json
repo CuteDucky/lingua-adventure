@@ -1,0 +1,276 @@
+{
+  "format": 1,
+  "id": "a1-actions",
+  "language": "en",
+  "native": "ru",
+  "level": "A1",
+  "topic": "Действия в особняке",
+  "items": [
+    {
+      "id": "turn",
+      "text": "turn",
+      "translation": "повернуть",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "open",
+      "text": "open",
+      "translation": "открыть",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "write",
+      "text": "write",
+      "translation": "писать",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "stop",
+      "text": "stop",
+      "translation": "остановить",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "cut",
+      "text": "cut",
+      "translation": "резать",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "hit",
+      "text": "hit",
+      "translation": "ударить",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "close",
+      "text": "close",
+      "translation": "закрыть",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "change",
+      "text": "change",
+      "translation": "поменять",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "press",
+      "text": "press",
+      "translation": "нажать",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "ring",
+      "text": "ring",
+      "translation": "звонить",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "take",
+      "text": "take",
+      "translation": "взять",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "light",
+      "text": "light",
+      "translation": "зажечь",
+      "tags": [
+        "panel"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "a1-a-key",
+      "prompt": "Поверни ключ. ___ the key.",
+      "options": [
+        "turn",
+        "cut",
+        "press"
+      ],
+      "answer": 0,
+      "hint": "Сделай движение по кругу.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a1-a-book",
+      "prompt": "Открой книгу. ___ the book.",
+      "options": [
+        "open",
+        "eat",
+        "wash"
+      ],
+      "answer": 0,
+      "hint": "Противоположное слово — close.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a1-a-pencil",
+      "prompt": "Запиши слово. ___ the word.",
+      "options": [
+        "write",
+        "read",
+        "sing"
+      ],
+      "answer": 0,
+      "hint": "Это делают карандашом.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a1-a-clock",
+      "prompt": "Останови часы. ___ the clock.",
+      "options": [
+        "stop",
+        "drink",
+        "wear"
+      ],
+      "answer": 0,
+      "hint": "Это слово есть на дорожном знаке.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a1-a-scissors",
+      "prompt": "Перережь шнур. ___ the cord.",
+      "options": [
+        "cut",
+        "press",
+        "turn"
+      ],
+      "answer": 0,
+      "hint": "Вспомни, что делают ножницами.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a1-a-hammer",
+      "prompt": "Ударь по гвоздю. ___ the nail.",
+      "options": [
+        "hit",
+        "sit",
+        "eat"
+      ],
+      "answer": 0,
+      "hint": "Короткое слово, рифмуется с sit.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a1-a-box",
+      "prompt": "Закрой коробку. ___ the box.",
+      "options": [
+        "close",
+        "drink",
+        "ride"
+      ],
+      "answer": 0,
+      "hint": "Противоположное слово — open.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a1-a-battery",
+      "prompt": "Поменяй батарейку. ___ the battery.",
+      "options": [
+        "change",
+        "dance",
+        "cook"
+      ],
+      "answer": 0,
+      "hint": "Одну вынь, другую вставь.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a1-a-flashlight",
+      "prompt": "Нажми кнопку. ___ the button.",
+      "options": [
+        "press",
+        "cut",
+        "turn"
+      ],
+      "answer": 0,
+      "hint": "Толкни кнопку пальцем внутрь.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a1-a-bell",
+      "prompt": "Позвони в колокольчик. ___ the bell.",
+      "options": [
+        "ring",
+        "bring",
+        "read"
+      ],
+      "answer": 0,
+      "hint": "Так же называется кольцо.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a1-a-umbrella",
+      "prompt": "Возьми зонт. ___ the umbrella.",
+      "options": [
+        "take",
+        "talk",
+        "make"
+      ],
+      "answer": 0,
+      "hint": "Противоположное слово — give.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a1-a-candle",
+      "prompt": "Зажги свечу. ___ the candle.",
+      "options": [
+        "light",
+        "like",
+        "fight"
+      ],
+      "answer": 0,
+      "hint": "Это слово значит ещё и «свет».",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}

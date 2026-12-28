@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Особняк живых слов</title>
+<meta name="description" content="Командный побег из волшебной библиотеки для изучающих английский. Играют с телефонов и компьютера.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233f7fe0'/%3E%3Cpath d='M9 7v18h14v-4H13V7z' fill='%23fff'/%3E%3C/svg%3E">
+<!--stamp--><meta name="version" content="b26da44b"><script type="importmap">{"imports":{"./src/blocks.js":"./src/blocks.js?v=645794b2","./src/bodies.js":"./src/bodies.js?v=a7f5075c","./src/camera.js":"./src/camera.js?v=a84cf6c2","./src/collision.js":"./src/collision.js?v=db52d340","./src/combat.js":"./src/combat.js?v=727a9eee","./src/config.js":"./src/config.js?v=fffd2acd","./src/doors.js":"./src/doors.js?v=8a255c34","./src/events.js":"./src/events.js?v=5656855b","./src/figures.js":"./src/figures.js?v=24022bc6","./src/generator.js":"./src/generator.js?v=fe8f08e9","./src/icons.js":"./src/icons.js?v=b4571fb9","./src/input.js":"./src/input.js?v=c712d4eb","./src/main.js":"./src/main.js?v=8f2b0cf0","./src/mansion.js":"./src/mansion.js?v=815bc12b","./src/nav.js":"./src/nav.js?v=afbf3fd8","./src/net/bus.js":"./src/net/bus.js?v=0e8b147d","./src/net/link.js":"./src/net/link.js?v=cb5c58e7","./src/net/rtc.js":"./src/net/rtc.js?v=e22343ce","./src/net/ticker.js":"./src/net/ticker.js?v=5eb23d90","./src/party/bots.js":"./src/party/bots.js?v=54e13e0a","./src/party/content.js":"./src/party/content.js?v=e20989a5","./src/party/rules.js":"./src/party/rules.js?v=13a26d54","./src/party/session.js":"./src/party/session.js?v=24435c9d","./src/party/ui.js":"./src/party/ui.js?v=5bd35989","./src/player.js":"./src/player.js?v=c6345a1d","./src/props.js":"./src/props.js?v=e90028d5","./src/scene.js":"./src/scene.js?v=494e9780","./src/simulation.js":"./src/simulation.js?v=c7c3cb31","./src/sound.js":"./src/sound.js?v=89f5ef56","./src/state.js":"./src/state.js?v=6dbcb176","./src/three.js":"./src/three.js?v=0a733ce2","./src/ui.js":"./src/ui.js?v=24bbb600","./src/util.js":"./src/util.js?v=ee52045f","./vendor/qrcode.min.js":"./vendor/qrcode.min.js?v=436d2ef5"}}</script><!--/stamp-->
+<link rel="stylesheet" href="styles.css?v=aa8c91b3">
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+
+<div id="hud">
+  <button class="hb" id="hHome" data-go="#menu" aria-label="Меню">⌂</button>
+  <button class="hb" id="hCam">📷</button>
+  <button class="hb" id="hNew">🎲 Новый уровень</button>
+  <button class="hb" id="hFs" aria-label="Во весь экран">⛶</button>
+  <button class="hb" id="hMute">🔊</button>
+  <button class="hb" id="hSet" aria-label="Настройки">⚙</button>
+  <button class="hb" id="panelBtn">Ведущий · Tab</button>
+  <button class="hb" id="hHelp">?</button>
+</div>
+<div id="stats"></div>
+<div id="cross"></div>
+<div id="prompt"></div>
+<div id="toast"></div>
+
+<div id="touch">
+  <div id="divider"></div>
+  <div class="zone" id="zl">◀ левая половина — движение</div>
+  <div class="zone" id="zr">правая половина — камера ▶</div>
+  <div id="stick"><div id="knob"></div></div>
+  <div class="btn" id="bAct" data-b="interact"><i>✋</i><span id="bActL">Открыть</span></div>
+  <div class="btn" id="bDash" data-b="dash"><i>💨</i>Рывок</div>
+  <div class="btn" id="bJump" data-b="jump"><i>⤴</i><span id="bJumpL">Прыжок</span></div>
+  <div class="btn" id="bAttack" data-b="attack"><i>◆</i><span class="t1">Атака</span><span class="t2" id="bAttackL">Бросить</span></div>
+  <div class="btn" id="bMagic" data-b="magic"><i>✦</i><span id="bMagicL">Магия</span></div>
+</div>
+
+<div id="help" class="off">
+  <h3>Управление</h3>
+  <div class="pc"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — движение · мышь — камера. Клик по игре захватывает мышь, <kbd>Esc</kbd> отпускает. Если захват недоступен, крутите камеру с зажатой правой кнопкой.</div>
+  <div class="pc"><kbd>Пробел</kbd> — прыгнуть, перепрыгнуть, запрыгнуть · <kbd>Shift</kbd> — рывок, выбивает двери</div>
+  <div class="pc"><kbd>E</kbd> — открыть дверь или книгу · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> — ответ в книге · <kbd>C</kbd> — камера</div>
+  <div class="pc free"><kbd>ЛКМ</kbd> — кубик · <kbd>N</kbd> — новый лабиринт · <kbd>H</kbd> — эта подсказка</div>
+  <div class="ph">Левая половина экрана — движение, правая — камера. Кнопки справа: прыжок, рывок и действие рядом с дверью или книгой.</div>
+  <div class="pc goal"><kbd>ЛКМ</kbd> — бросить книгу в Хранителя · <kbd>Q</kbd> — магия · удерживайте <kbd>E</kbd> у клетки, чтобы спасти товарища</div>
+  <div class="pc goal">Хранителю: ловите касанием, <kbd>ЛКМ</kbd> — «Тс-с!» замедляет учеников впереди, <kbd>Q</kbd> — запереть ближайшую дверь, <kbd>Tab</kbd> — панель ведущего.</div>
+  <div class="ph goal">«Бросить» замедлит Хранителя, «Магия» готовится в зале или у книг. У клетки удерживайте «Спасти».</div>
+  <div class="goal">Идите по цветным дорожкам к трём книгам: напишите предмет, выберите действие. В зале и у книг вас не поймают. У каждого три сердца; без сердец попадёте в книгу. За золотую закладку или трудную страницу положено зелье из лавки. Когда печати сняты, выйти должны все.</div>
+  <div class="close">Нажмите в любом месте, чтобы закрыть</div>
+</div>
+
+<div id="hud2" aria-live="off"><ul id="seals"></ul><div id="hearts"></div><div id="clock">6:00</div><div id="outs"></div></div>
+<div id="banner"></div>
+<div id="kit"><span id="kitThrow"><kbd>ЛКМ</kbd> Бросить книгу</span><span id="kitMagic"></span></div>
+<div id="pages"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="link" role="status"></div>
+
+<section id="home" class="screen">
+  <div class="cover">
+    <h1>Особняк живых слов</h1>
+    <p>Аркадный автомат затянул вас в особняк. Напишите пропавшие слова, снимите три печати и выведите всю команду, пока часы не пробили полночь.</p>
+    <p class="coin">INSERT COIN</p>
+  </div>
+  <div class="doors scroll">
+    <form id="codeForm"><label for="codeInput">Код партии</label>
+      <div><input id="codeInput" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7RM"><button class="main">Войти</button></div></form>
+    <button data-go="#host"><b>Провести партию</b><span>Ноутбук ведущего: код, часы и роль Хранителя</span></button>
+    <button data-go="#solo"><b>Сыграть одному</b><span>Побег от призрака на этом устройстве</span></button>
+    <button id="quizLink"><b>Викторина</b><span>Для всего зала на одном экране, телефоны не нужны</span></button>
+    <button data-go="#seed-4815"><b>Лабиринт</b><span>Свободная тренировка: прыжки, рывок, стрельба</span></button>
+  </div>
+</section>
+
+<section id="lobby" class="screen">
+  <div class="sheet wide scroll">
+    <div class="invite"><div id="qr"></div><p class="code" id="hostCode"></p><p id="hostUrl"></p><p id="hostNet" class="net"></p><button class="link" id="newCode">Сменить код</button>
+      <details id="help2" hidden><summary>Телефон не открывает страницу?</summary>
+        <ol><li>Подключите телефон к той же сети Wi-Fi, что и ноутбук. Мобильный интернет и VPN на телефоне выключите.</li>
+        <li>Windows могла закрыть доступ. <button id="allowBtn" hidden>Открыть доступ</button> <span id="allowSay" role="status"></span></li>
+        <li>Не помогло, но есть интернет? Проводите партию на странице cuteducky.github.io/lingua-adventure</li></ol></details></div>
+    <div><h2>Команда</h2><ul id="seats" class="people"></ul><button class="main" id="startBtn">Ждём учеников</button>
+      <div class="alone"><button id="strollBtn">Пройтись по карте</button><button data-go="#solo">Сыграть одному</button></div><div id="hostOpts"></div></div>
+  </div>
+</section>
+
+<section id="panel" class="screen">
+  <div class="sheet scroll"><h2>Идёт партия</h2><ul id="panelList" class="people"></ul><div id="panelOpts"></div>
+    <div class="actions"><button class="main" id="panelClose">Вернуться в игру</button><button id="stopBtn">Завершить партию</button></div></div>
+</section>
+
+<section id="seat" class="screen">
+  <div class="sheet small"><p class="code" id="seatCode"></p><p id="seatText"></p><button class="main" id="seatBtn" hidden></button><button class="link" data-go="#menu">Другой код</button></div>
+</section>
+
+<section id="settings" class="screen">
+  <div class="sheet small"><h2>Настройки</h2><div id="setOpts"></div><button class="main" id="setClose">Готово</button></div>
+</section>
+
+<section id="brief" class="screen">
+  <div class="sheet small"><h2>Побег на одном устройстве</h2><p>Идите по цветным дорожкам к трём книгам. Если призрак вас коснётся, вы вернётесь в зал. Можно передавать устройство по очереди. Чтобы спокойно изучить карту, уберите призрака.</p><div id="soloOpts"></div>
+    <button class="main" id="soloStart">Начать</button><button class="link" data-go="#menu">Назад</button></div>
+</section>
+
+<section id="result" class="screen">
+  <div class="sheet scroll"><h2 id="resTitle"></h2><p id="resText"></p><ul id="resWords"></ul><ul id="resTeam" class="people"></ul><div id="resBoss" hidden></div>
+    <div class="actions" id="resHost" hidden><button class="main" id="nextBtn">Следующая группа</button><button id="againBtn">Ещё раз тем же составом</button></div>
+    <div class="actions" id="resSolo" hidden><button class="main" id="soloAgain">Ещё раз</button><button data-go="#menu">В меню</button></div>
+    <p id="resWait" hidden>Ведущий скоро начнёт следующую партию.</p></div>
+</section>
+
+<section id="card" role="dialog" aria-modal="true" aria-label="Книга">
+  <div class="page"><header><div id="cardTitle"></div><button id="cardClose" aria-label="Закрыть книгу">Закрыть</button></header><div id="cardBody"></div></div>
+</section>
+
+<div id="rot"><div class="big">📱↻</div><div>Поверните телефон горизонтально: для двух пальцев нужна альбомная ориентация.</div><button class="hb" id="rotSkip">Всё равно играть</button></div>
+
+<script src="vendor/three.min.js?v=7a7802bf"></script>
+<script type="module" src="src/main.js?v=8f2b0cf0"></script>
+</body>
+</html>

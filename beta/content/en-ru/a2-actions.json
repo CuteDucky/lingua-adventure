@@ -1,0 +1,210 @@
+{
+  "format": 1,
+  "id": "a2-actions",
+  "language": "en",
+  "native": "ru",
+  "level": "A2",
+  "topic": "Что с ними делать",
+  "items": [
+    {
+      "id": "look-at",
+      "text": "look at",
+      "translation": "смотреть на",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "show",
+      "text": "show",
+      "translation": "показать",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "pack",
+      "text": "pack",
+      "translation": "упаковать",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "repair",
+      "text": "repair",
+      "translation": "починить",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "put-on",
+      "text": "put on",
+      "translation": "надеть",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "fill",
+      "text": "fill",
+      "translation": "наполнить",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "turn-off",
+      "text": "turn off",
+      "translation": "выключить",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "catch",
+      "text": "catch",
+      "translation": "поймать",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "play",
+      "text": "play",
+      "translation": "играть",
+      "tags": [
+        "panel"
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "id": "a2-a-map",
+      "prompt": "Посмотри на карту. ___ the map.",
+      "options": [
+        "look at",
+        "look for",
+        "look after"
+      ],
+      "answer": 0,
+      "hint": "look for — искать, look after — заботиться.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a2-a-ticket",
+      "prompt": "Покажи билет. ___ your ticket.",
+      "options": [
+        "show",
+        "throw",
+        "grow"
+      ],
+      "answer": 0,
+      "hint": "Так же называется шоу.",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a2-a-suitcase",
+      "prompt": "Собери чемодан. ___ the suitcase.",
+      "options": [
+        "pack",
+        "pick",
+        "park"
+      ],
+      "answer": 0,
+      "hint": "От этого слова — «пакет».",
+      "tags": [
+        "lock"
+      ]
+    },
+    {
+      "id": "a2-a-bicycle",
+      "prompt": "Почини велосипед. ___ the bicycle.",
+      "options": [
+        "repair",
+        "prepare",
+        "compare"
+      ],
+      "answer": 0,
+      "hint": "Синоним — fix.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a2-a-glasses",
+      "prompt": "Надень очки. ___ your glasses.",
+      "options": [
+        "put on",
+        "put in",
+        "take off"
+      ],
+      "answer": 0,
+      "hint": "take off — снять.",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a2-a-basket",
+      "prompt": "Наполни корзину. ___ the basket.",
+      "options": [
+        "fill",
+        "feel",
+        "fall"
+      ],
+      "answer": 0,
+      "hint": "full — полный, а глагол...",
+      "tags": [
+        "cable"
+      ]
+    },
+    {
+      "id": "a2-a-bulb",
+      "prompt": "Выключи свет. ___ the light.",
+      "options": [
+        "turn off",
+        "turn on",
+        "turn up"
+      ],
+      "answer": 0,
+      "hint": "turn on — включить.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a2-a-spider",
+      "prompt": "Поймай паука. ___ the spider.",
+      "options": [
+        "catch",
+        "teach",
+        "touch"
+      ],
+      "answer": 0,
+      "hint": "Так ловят мяч.",
+      "tags": [
+        "panel"
+      ]
+    },
+    {
+      "id": "a2-a-guitar",
+      "prompt": "Сыграй на гитаре. ___ the guitar.",
+      "options": [
+        "play",
+        "pay",
+        "pray"
+      ],
+      "answer": 0,
+      "hint": "pay — платить, pray — молиться.",
+      "tags": [
+        "panel"
+      ]
+    }
+  ]
+}
