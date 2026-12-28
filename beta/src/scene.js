@@ -10,7 +10,7 @@ import { makeFigure, lookKey, animate, fade, setInk } from './figures.js';
 const { lam, unitBox, part } = props;
 export const MAT = {   // ключи совпадают с kind у коллайдеров и тел
   wall: lam(0xe9e3d5), crate: lam(0xd99a5b), barrier: lam(0xe0b04a), platform: lam(0x6fa3c7), pillar: lam(0x9a8c7a),
-  door: lam(0xa84a34), knob: lam(0xf2d16b), cube: lam(0xff4f6a, { emissive: 0x551020 }), tome: lam(0xc23b4e, { emissive: 0x33080f }), ice: lam(0x8fe3ff, { emissive: 0x1f6f9a }), page: lam(0xfff4d6, { emissive: 0x4a4030 }), ink: lam(0x3a1a8c, { emissive: 0x2a0f6e }), debris: lam(0x8b4a22), ground: lam(0x9fb38a),
+  door: lam(0xa84a34), knob: lam(0xf2d16b), cube: lam(0xff4f6a, { emissive: 0x551020 }), tome: lam(0xc23b4e, { emissive: 0x33080f }), ice: lam(0x8fe3ff, { emissive: 0x1f6f9a }), page: lam(0xfff4d6, { emissive: 0x4a4030 }), ember: lam(0xff8a1f, { emissive: 0xc23a00 }), ink: lam(0x3a1a8c, { emissive: 0x2a0f6e }), debris: lam(0x8b4a22), ground: lam(0x9fb38a),
   shelf: lam(0xffffff), table: lam(0xa85a3a), lectern: lam(0x6b3f27), bench: lam(0x6a3fb0), screen: lam(0x9a5fb8), stack: lam(0xb9824a), stack2: lam(0xb9824a), counter: lam(0x8a4632),
 };
 const THEMES = {
@@ -143,7 +143,7 @@ function syncActors(dt){
     v.fig.position.set(a.pos.x, a.pos.y + (a.kind === 'patrol' ? 0.12 + Math.sin(performance.now() / 400) * 0.08 : 0), a.pos.z);
     v.fig.rotation.set(a.lean ?? 0, a.f, 0);
     animate(v.fig, dt, { speed: pace(v.fig, a.pos, dt), air: a.pos.y > 0.05 && a.pos.y !== v.y, pose: a.reading ? 'read' : null }); v.y = a.pos.y;
-    v.fig.userData.shield.visible = !!(a.shield || a.immune || a.frozen); v.fig.userData.shield.material.color.set(a.frozen ? 0x8fe3ff : a.immune ? 0xff6ad5 : 0xffd977); fade(v.fig, !!a.ghost);
+    v.fig.userData.shield.visible = !!(a.shield || a.immune || a.frozen || a.fire); v.fig.userData.shield.material.color.set(a.fire ? 0xff6a1f : a.frozen ? 0x8fe3ff : a.immune ? 0xff6ad5 : 0xffd977); fade(v.fig, !!a.ghost);
   }
 }
 
@@ -178,7 +178,7 @@ export function draw(heroVisible){
   hero.rotation.set(player.lean, player.facing, 0);   // углы задаём целиком: накопление «топило» героя в полу
   const q = player.squash * 0.3; hero.scale.set(1 + q, 1 - q, 1 + q);
   animate(hero, dt, { speed: pace(hero, player.pos, dt), air: !player.grounded && !player.anim, pose: player.anim ? 'climb' : player.reading ? 'read' : null });
-  hero.userData.shield.visible = !!player.shield;
+  hero.userData.shield.visible = !!(player.shield || player.fire); hero.userData.shield.material.color.set(player.fire ? 0xff6a1f : 0xffd977);
   for (const v of doorViews){ const d = v.userData.door; v.rotation.y = d.angle; v.visible = d.state !== 'broken'; v.userData.panel.material = d.locked ? MAT.ink : MAT.door; }
   syncBodies(); syncActors(dt); syncPoints();
   // тень следует за героем шагами в целый тексель, чтобы края не дрожали

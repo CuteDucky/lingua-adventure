@@ -192,7 +192,7 @@ function onResult(r){
     card.mine = true; card.wrong = null; card.hint = ''; play('ok');
     const line = (card.line ?? '').split(/[.!?]\s+/).pop(); speak(/_{2,}/.test(line) && !/[а-яё]/i.test(line) ? line.replace(/_{2,}/, r.word) : r.word);
     if (card.where === 'riddle'){ closeCard(); return; }
-    if (card.where === 'magic'){ closeCard(); toast(r.word === 'shield' ? 'Щит готов: применяйте на бегу' : 'Мороз готов: примените и бросайте книгу', 2.5); return; }
+    if (card.where === 'magic'){ closeCard(); toast({ shield: 'Щит готов: применяйте на бегу', freeze: 'Мороз готов: примените и бросайте книгу', fire: 'Огонь готов: подожгитесь рядом с Хранителем и коснитесь его' }[r.word], 3); return; }
   } else if (r.res === 'wrong'){
     card.wrong = r.value; card.sample = r.sample ?? null; card.pickd = card.pickd && []; play('wrong');
     card.hint = (r.hint ? 'Подсказка: ' + r.hint : 'Попробуйте ещё раз.') + (r.len ? ` Букв: ${r.len}.` : '');
@@ -230,19 +230,19 @@ function updateKit(){
     kit('on', true, v => document.body.classList.toggle('kit', v));
     kit('reload', K.hush.toFixed(2), v => { $('bAttack').style.setProperty('--cd', v); $('kitThrow').style.setProperty('--cd', v); });
     kit('magic', K.lock.toFixed(2), v => { html('bMagicL', 'Запереть'); html('kitMagic', '<kbd>Q</kbd> Запереть дверь'); for (const id of ['bMagic', 'kitMagic']){ $(id).style.setProperty('--cd', v); $(id).classList.remove('ready', 'dim'); } });
-    kit('fx', party.fx ?? 0, v => { $('pages').className = v & 2 ? 'ice' : v & 1 ? 'on' : ''; });
+    kit('fx', party.fx ?? 0, v => { $('pages').className = v & 8 ? 'fire' : v & 2 ? 'ice' : v & 1 ? 'on' : ''; });
     return;
   }
   const me = myself(), on = party.view?.ph === 'play' && !!me && !me.j && !me.o, wait = Math.max(0, (player.reloadAt - performance.now()) / 1000 / RULES.reload);
   kit('on', on, v => document.body.classList.toggle('kit', v));
   kit('reload', wait.toFixed(2), v => { $('bAttack').style.setProperty('--cd', v); $('kitThrow').style.setProperty('--cd', v); });
-  const ready = me?.m, text = ready === 'armed' ? 'Мороз в книге' : ready === 'shield' ? 'Включить щит' : ready === 'freeze' ? 'Зарядить мороз' : 'Магия', state = `${text}|${me?.c}|${ready || isSafe(game.level, player.pos.x, player.pos.z)}`;
+  const ready = me?.m, text = ready === 'armed' ? 'Мороз в книге' : ready === 'shield' ? 'Включить щит' : ready === 'freeze' ? 'Зарядить мороз' : ready === 'fire' ? 'Поджечься' : 'Магия', state = `${text}|${me?.c}|${ready || isSafe(game.level, player.pos.x, player.pos.z)}`;
   kit('magic', state, () => {
     const dots = '●'.repeat(me?.c ?? 0) + '○'.repeat(Math.max(0, RULES.charges - (me?.c ?? 0)));
     html('bMagicL', `${text}<br>${dots}`); html('kitMagic', `<kbd>Q</kbd> ${text} ${dots}`);
     for (const id of ['bMagic', 'kitMagic']){ $(id).classList.toggle('ready', !!ready); $(id).classList.toggle('dim', !ready && !(me?.c && isSafe(game.level, player.pos.x, player.pos.z))); }
   });
-  kit('fx', party.role === 'host' ? party.fx ?? 0 : 0, v => { $('pages').className = v & 2 ? 'ice' : v & 1 ? 'on' : ''; });
+  kit('fx', party.role === 'host' ? party.fx ?? 0 : 0, v => { $('pages').className = v & 8 ? 'fire' : v & 2 ? 'ice' : v & 1 ? 'on' : ''; });
   const c = $('cageT'); if (c && me?.j) kit('cage', Math.ceil(Math.max(0, cageEnd - performance.now()) / 1000), v => { c.textContent = `книга чихнёт через ${v} с`; });
 }
 let cageEnd = 0;
@@ -298,7 +298,8 @@ function onEvent(m){
   else if (m.e === 'free'){ play('join'); if (mine) emit('cmd:clear-toast'); toast(mine ? { word: 'Верное слово! 5 секунд защиты.', friend: `${heroOf(m.by).name} вас спасает! 5 секунд защиты.`, time: 'Апчхи! Книга вас выбросила. 5 секунд защиты.' }[m.how] : m.how === 'friend' ? `${heroOf(m.by).name} спасает: ${who} на свободе` : `${who} на свободе`, 2.5); }
   else if (m.e === 'whoosh') play('throw');
   else if (m.e === 'hit'){ play(m.im ? 'door' : m.ice ? 'freeze' : 'shush'); if (m.im) toast(mine ? 'Хранитель пока неуязвим' : ''); else toast(m.ice ? `${who}: заморозка!` : `${who} попадает книгой. «Тс-с!»`); }
-  else if (m.e === 'cast') { if (m.spell === 'shield') play('shield'); if (!mine) toast(`${who}: MAGIC ACTIVE`); else if (m.spell === 'freeze') toast('Мороз в книге. Бросайте!'); }
+  else if (m.e === 'cast') { if (m.spell === 'shield') play('shield'); if (!mine) toast(`${who}: MAGIC ACTIVE`); else if (m.spell === 'freeze') toast('Мороз в книге. Бросайте!'); else if (m.spell === 'fire') toast('Вы горите 6 секунд! Коснитесь Хранителя!', 3); if (m.spell === 'fire') play('fire'); }
+  else if (m.e === 'burn'){ play('burn'); toast(party.role === 'host' && m.k === 'keeper' ? `${who} поджигает вас! 3 секунды вы бессильны` : mine ? 'Хранитель горит! Бегите!' : `${who} поджигает ${m.k === 'keeper' ? 'Хранителя' : 'призрака'}!`, 2.5); }
   else if (m.e === 'step' && !mine) toast(`${who}: слово написано`);
   else if (m.e === 'solved'){ play('solved'); toast(`${station(m.id).title}: печать снята!`, 2.5); }
   else if (m.e === 'allsolved'){ play('allsolved'); toast(party.role === 'host' ? 'Все печати сняты: ученики бегут к выходу!' : 'Дверь открыта! Выйти должны все!', 4); }
