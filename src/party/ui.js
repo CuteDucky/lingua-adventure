@@ -358,6 +358,7 @@ export function initPartyUI(sandbox){
   $('panel').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ setOption(o.dataset.opt, JSON.parse(o.dataset.val)); renderPanel(); } });
   $('soloOpts').addEventListener('click', e => { const o = e.target.closest('[data-opt]'); if (o){ command.option(o.dataset.opt, JSON.parse(o.dataset.val)); drawBrief(); } });
   $('startBtn').onclick = () => { if (command.start()) emit('cmd:lock'); };
+  $('quizLink').onclick = () => { location.href = 'quiz.html'; };
   $('strollBtn').onclick = () => { show(null); emit('cmd:lock'); renderHud(); };
   $('allowBtn').onclick = async () => {
     const say = t => { $('allowSay').textContent = t; }; say('Ответьте на вопрос Windows…');
